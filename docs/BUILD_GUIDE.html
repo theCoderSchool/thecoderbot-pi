@@ -478,7 +478,7 @@ sudo reboot</pre><button type="button">Copy</button></div>
     <div class="idea">
       <div class="tag">Personality</div>
       <h3>Rename it and give it a voice</h3>
-      <p>Set <code>BOT_NAME</code> and <code>BOT_PLACE</code> in the <code>.env</code> file so it introduces itself with your school's name and city. To change how it talks, edit its instructions file (see "Teach it about your school" below).</p>
+      <p>Set <code>BOT_NAME</code> and <code>BOT_PLACE</code> in the <code>.env</code> file so it introduces itself with your school's name and city. Also set <code>TIMEZONE</code> (for example <code>America/Los_Angeles</code>) so it says class times in your local time, like "today at 5pm" or "on Wednesday at 4pm". A fresh Pi runs on UTC, so without it the times come out wrong. To change how it talks, edit its instructions file (see "Teach it about your school" below).</p>
     </div>
     <div class="idea">
       <div class="tag">Knowledge</div>

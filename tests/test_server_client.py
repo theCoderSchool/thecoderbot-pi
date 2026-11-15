@@ -69,7 +69,7 @@ def test_lookup_variants(tmp_path):
                    Resp(200, {"ok": True, "found": True, "first_name": "Bo", "next_class": None, "classes_checked": True}),
                    device_id="d", secret="s")
     s = c.lookup("x")
-    assert s.first_name == "Ada" and "Python 2" in s.next_session
+    assert s.first_name == "Ada" and s.next_session.startswith("Python 2 ") and " at " in s.next_session
     assert c.lookup("x") is None
     st = c.lookup("x")
     assert st.next_session is None and st.no_upcoming

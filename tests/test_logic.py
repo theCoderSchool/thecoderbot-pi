@@ -222,6 +222,21 @@ def test_chat_history_and_prompt():
     assert "Python 2 on Sat" in build_system("the Coder Bot", Student("Ada", "Python 2 on Sat"))
 
 
+def test_class_time_is_conversational():
+    from datetime import datetime, timezone
+    from pidemo.pike13 import format_when, say_time
+    la = "America/Los_Angeles"
+    now = datetime(2030, 1, 5, 20, 0, tzinfo=timezone.utc)  # Sat Jan 5, noon in Los Angeles
+    assert format_when("2030-01-06T01:00:00+00:00", now, la) == "today at 5pm"        # 5pm Sat local
+    assert format_when("2030-01-06T20:30:00Z", now, la) == "tomorrow at 12:30pm"
+    assert format_when("2030-01-09T00:00:00+00:00", now, la) == "on Tuesday at 4pm"
+    assert format_when("2030-01-19T18:00:00+00:00", now, la) == "on Saturday, January 19 at 10am"
+    assert format_when("2030-01-05T20:00:00Z", now, la) == "today at noon"
+    # late evening UTC is still the same local day
+    assert format_when("2030-01-06T07:30:00Z", now, la) == "today at 11:30pm"
+    assert say_time(datetime(2030, 1, 1, 0, 5)) == "12:05am"
+
+
 def test_prompt_file_is_editable(tmp_path):
     from pidemo.llm import build_system, load_prompt
     f = tmp_path / "p.txt"

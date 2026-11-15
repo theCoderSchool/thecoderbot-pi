@@ -23,6 +23,7 @@ class Config:
     lost_face_seconds: float = 8.0
     recenter_seconds: float = 3.0  # no face for this long: head returns to centre (the chat itself ends after lost_face_seconds)
     poll_seconds: float = 20.0
+    timezone: str = ""            # school's timezone for class times, e.g. America/Los_Angeles (blank = the Pi's own)
     place: str = ""  # optional override of where the school is, e.g. "Palo Alto, California"
     preview: bool = True          # show the camera on the LCD while waiting for a QR code
     preview_fps: float = 8.0
@@ -64,6 +65,7 @@ class Config:
             recenter_seconds=float(e("RECENTER_SECONDS", "3")),
             poll_seconds=float(e("POLL_SECONDS", "20")),
             place=e("BOT_PLACE", ""),
+            timezone=e("TIMEZONE", "").strip(),
             mic_gain=float(e("MIC_GAIN", "1")),
             setup_qr_seconds=float(e("SETUP_QR_SECONDS", "8")),
             audio_input=e("AUDIO_INPUT", ""),

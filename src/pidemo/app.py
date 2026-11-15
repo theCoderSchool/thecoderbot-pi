@@ -168,7 +168,7 @@ def main():
     if cfg.track_threaded:
         follower.start()
     state = DeviceState.load(cfg.state_path)
-    server = ServerClient(cfg.server_url, state)
+    server = ServerClient(cfg.server_url, state, tz=cfg.timezone)
 
     def place() -> str:
         return state.location_name or state.location
@@ -290,7 +290,7 @@ def main():
                     continue
                 key = state.google_key or cfg.google_key
                 chat, last_face = Chat(key, cfg.llm_model, cfg.bot_name, student,
-                            place=cfg.place or place_from_code(state.location)), time.time()
+                            place=cfg.place or place_from_code(state.location), tz=cfg.timezone), time.time()
                 stop_talk.clear()
                 greet = f"Hi {student.first_name}!" + (
                     f" Your next class is {student.next_session}." if student.next_session

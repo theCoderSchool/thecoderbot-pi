@@ -2,7 +2,7 @@ from datetime import datetime
 from pathlib import Path
 from typing import List
 
-from .pike13 import Student
+from .pike13 import Student, get_tz
 
 PROMPT_FILE = Path(__file__).resolve().parents[2] / "bot_prompt.txt"  # the franchisee-editable prompt (see that file)
 FALLBACK_PROMPT = ("You are {bot}, a friendly robot greeter at a kids' coding school front desk. "
@@ -29,8 +29,8 @@ def load_prompt(path=None) -> str:
     return text
 
 
-def build_system(bot: str, student: Student, now: datetime = None, place: str = "", prompt_path=None) -> str:
-    now = now or datetime.now().astimezone()
+def build_system(bot: str, student: Student, now: datetime = None, place: str = "", prompt_path=None, tz: str = "") -> str:
+    now = (now or datetime.now().astimezone()).astimezone(get_tz(tz))
     values = {
         "bot": bot,
         "name": student.first_name,
@@ -115,14 +115,14 @@ class GeminiClient:
 
 
 class Chat:
-    def __init__(self, api_key: str, model: str, bot: str, student: Student, client=None, place: str = ""):
+    def __init__(self, api_key: str, model: str, bot: str, student: Student, client=None, place: str = "", tz: str = ""):
         self.client = client or (GeminiClient(api_key, model) if api_key else DisabledClient())
-        self.bot, self.student, self.place = bot, student, place
+        self.bot, self.student, self.place, self.tz = bot, student, place, tz
         self.history: List[dict] = []
 
     def ask(self, text: str) -> str:
         self.history.append({"role": "user", "content": text})
-        system = build_system(self.bot, self.student, place=self.place)  # fresh date/time every turn
+        system = build_system(self.bot, self.student, place=self.place, tz=self.tz)  # fresh date/time every turn
         out = self.client.generate(system, self.history[-12:])
         self.history.append({"role": "assistant", "content": out})
         return out

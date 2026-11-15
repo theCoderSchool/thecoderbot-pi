@@ -5,7 +5,7 @@ from typing import Optional
 
 import requests
 
-from .pike13 import Student, format_when
+from .pike13 import Student, format_class
 from .state import DeviceState
 
 
@@ -21,11 +21,12 @@ class NeedsPairing(Exception):
 
 
 class ServerClient:
-    def __init__(self, base_url: str, state: DeviceState, session=None, timeout: float = 10.0):
+    def __init__(self, base_url: str, state: DeviceState, session=None, timeout: float = 10.0, tz: str = ""):
         self.base = base_url.rstrip("/")
         self.state = state
         self.http = session or requests
         self.timeout = timeout
+        self.tz = tz  # school's timezone (IANA name) for saying class times; blank = the Pi's own
 
     def _post(self, script: str, data: dict):
         try:
@@ -90,5 +91,5 @@ class ServerClient:
         if not body.get("found"):
             return None
         nxt = body.get("next_class")
-        when = f"{nxt['name']} on {format_when(nxt['start_at'])}" if nxt else None
+        when = format_class(nxt["name"], nxt["start_at"], tz=self.tz) if nxt else None
         return Student(body["first_name"], when, no_upcoming=bool(body.get("classes_checked")) and not nxt)

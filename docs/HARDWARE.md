@@ -82,3 +82,6 @@ Healthy numbers: `vision` 20+ updates/s with the face found about 100% of the ti
 - **Buzzes or overshoots**: lower `TRACK_GAIN`, or go back to `TRACK_MODE=step`.
 - **Orange outline on the camera view**: the QR detector sees something QR-like it cannot read (green = decoded). Harmless.
 - **Face not found indoors**: improve the light on your face; the detector needs a face of about 60 px or more.
+
+## Class times
+The bot says a student's next class the way a person would: "today at 5pm", "tomorrow at 4:30pm", "on Wednesday at 4pm" (a week or more away: "on Wednesday, November 20 at 4pm"). Times are converted to local time using `TIMEZONE` in `.env` (an IANA name such as `America/Los_Angeles`). If it is blank the Pi's own timezone is used, which is UTC on a fresh Pi: set `TIMEZONE`, or `sudo raspi-config` > Localisation Options > Timezone.
