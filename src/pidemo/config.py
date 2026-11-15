@@ -22,7 +22,7 @@ class Config:
     debug: bool = False
     lost_face_seconds: float = 8.0
     chat_face: bool = True        # while talking to a student: cartoon eyes, head held still (False = camera view, head follows)
-    chat_idle_seconds: float = 90.0  # end a chat after this long with no question or answer
+    chat_idle_seconds: float = 60.0  # end a chat after this long with no question or answer
     recenter_seconds: float = 3.0  # no face for this long: head returns to centre (the chat itself ends after lost_face_seconds)
     poll_seconds: float = 20.0
     timezone: str = ""            # school's timezone for class times, e.g. America/Los_Angeles (blank = the Pi's own)
@@ -65,7 +65,7 @@ class Config:
             debug=e("DEBUG", e("DEV_MODE", "0")) == "1",
             lost_face_seconds=float(e("LOST_FACE_SECONDS", "8")),
             chat_face=e("CHAT_FACE", "1") == "1",
-            chat_idle_seconds=float(e("CHAT_IDLE_SECONDS", "90")),
+            chat_idle_seconds=float(e("CHAT_IDLE_SECONDS", "60")),
             recenter_seconds=float(e("RECENTER_SECONDS", "3")),
             poll_seconds=float(e("POLL_SECONDS", "20")),
             place=e("BOT_PLACE", ""),

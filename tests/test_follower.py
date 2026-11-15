@@ -141,3 +141,40 @@ def test_frozen_ignores_recentre_unless_forced_and_unfreeze_resumes():
     assert servo.sets[-1] != 90
     f.freeze()
     assert f.recenter(force=True) is True and servo.sets[-1] == 90
+
+
+def test_face_confirm_ignores_a_fleeting_false_hit_but_accepts_a_real_new_face():
+    from pidemo.tracker import FaceConfirm
+    c = FaceConfirm()
+    W, t = 640, 0.0
+    edge = (80, 100, 90, 90)                               # a "face" at the left edge, a couple of frames only
+    assert c.check(edge, W, t, None) is None and c.pending == (1, 4, 125 / 640)
+    assert c.check(edge, W, t + 0.1, None) is None
+    assert c.check((300, 100, 90, 90), W, t + 0.2, None) is None   # elsewhere: starts over, not a 3rd sighting
+    # a real person: seen 4 times in a row in the same place -> acted on at the 4th
+    real = [(300, 100, 100, 100), (302, 100, 104, 104), (299, 101, 98, 98), (301, 100, 102, 102)]
+    out = [c.check(b, W, 3.0 + i * 0.1, None) for i, b in enumerate(real)]
+    assert out[:3] == [None, None, None] and out[3] == real[3] and c.pending is None
+
+
+def test_face_confirm_followed_face_needs_no_confirming_but_a_far_jump_does():
+    from pidemo.tracker import FaceConfirm
+    c = FaceConfirm()
+    W = 640
+    here = (260, 100, 100, 100)                            # centre x 310
+    assert c.check(here, W, 0.0, 305) == here              # still where the followed face was: straight through
+    far = (20, 100, 100, 100)                              # centre x 70: far from 310
+    assert c.check(far, W, 0.1, 310) is None               # one stray sighting at the edge: ignored
+    assert c.check(far, W, 0.2, 310) is None
+    assert c.check(far, W, 0.3, 310) == far                # still there on the 3rd: it is real (they walked over)
+    assert c.check(here, W, 0.4, 310) == here and c.pending is None
+
+
+def test_face_confirm_gives_up_on_stale_sightings():
+    from pidemo.tracker import FaceConfirm
+    c = FaceConfirm()
+    b = (300, 100, 100, 100)
+    for i in range(3):
+        c.check(b, 640, i * 0.1, None)
+    assert c.check(b, 640, 5.0, None) is None              # the 4th, but 5 s later: starts over
+    assert c.pending[0] == 1

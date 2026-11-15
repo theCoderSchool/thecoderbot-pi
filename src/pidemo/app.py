@@ -193,7 +193,7 @@ def main():
     banner, greeting = [], []  # text over the camera picture while talking to a student
     # CHAT_FACE: while talking to a student the screen shows cartoon eyes and the head holds still
     mood, notice, who = ["listening"], [""], [""]  # what the eyes are doing / a message to show instead of the greeting
-    activity, last_check = [time.time()], 0.0       # last question or answer; last face check while the head is held
+    activity = [time.time()]                        # last question or answer: a quiet chat times out
 
     def limit_msg() -> str:
         return "I can't turn any further!" if pan.limit_hit else ""
@@ -240,8 +240,10 @@ def main():
         mood[0] = "idle"
 
     def chat_over() -> bool:
-        return (time.time() - last_face > cfg.lost_face_seconds
-                or time.time() - activity[0] > cfg.chat_idle_seconds)
+        if time.time() - activity[0] > cfg.chat_idle_seconds:
+            return True  # nobody has asked or answered for a while
+        # the eyes screen doesn't look at the camera at all (a kid's face isn't always in view while talking)
+        return not cfg.chat_face and time.time() - last_face > cfg.lost_face_seconds
 
     def end_chat():
         nonlocal chat, face_box
@@ -255,14 +257,8 @@ def main():
 
     while True:
         if chat is not None and cfg.chat_face:
-            # eyes mode: the camera only checks for the face a couple of times a second, the head stays put
+            # eyes mode: no camera, no face checks, the head stays put; the chat ends when it goes quiet
             now = time.time()
-            if now - last_check >= 0.5:
-                last_check = now
-                f = cam.read()
-                if f is not None:
-                    follower.submit(f)
-            last_face = max(last_face, follower.last_face)
             if chat_over():
                 end_chat()
                 continue
@@ -339,7 +335,7 @@ def main():
                 chat, last_face = Chat(key, cfg.llm_model, cfg.bot_name, student,
                             place=cfg.place or place_from_code(state.location), tz=cfg.timezone), time.time()
                 stop_talk.clear()
-                activity[0], last_check = time.time(), time.time()
+                activity[0] = time.time()
                 if cfg.chat_face:
                     follower.freeze()  # hold the head; the kid and the bot now focus on each other
                 greet = f"Hi {student.first_name}!" + (

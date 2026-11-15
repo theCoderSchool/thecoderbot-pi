@@ -27,6 +27,45 @@ def pick_face(boxes, last_cx: Optional[float], frame_w: int, jump: float = 0.3,
     return max(boxes, key=lambda b: b[2] * b[3])
 
 
+class FaceConfirm:
+    """Act on a face only after seeing it several times in a row, in about the same place and size.
+
+    A single odd detection (a poster, a plant, a shadow) used to yank the head toward the edge of the
+    picture. Needed when nobody was being followed (a new face: `fresh` sightings) or when the face
+    appears far from where the last one was (`jump` sightings). A face already being followed
+    in about the same place needs no confirming."""
+
+    def __init__(self, fresh: int = 4, jump: int = 3, near: float = 0.15, ratio: float = 1.6, window: float = 0.8):
+        self.fresh, self.jump, self.near, self.ratio, self.window = fresh, jump, near, ratio, window
+        self._cand = None   # [cx, w, sightings, last_seen]
+        self.pending = None  # (sightings, needed, cx as a fraction of the width) while waiting, else None
+
+    def reset(self):
+        self._cand = self.pending = None
+
+    def check(self, box, frame_w: int, now: float, last_cx: Optional[float], jump_frac: float = 0.3):
+        """The box to act on, or None while it is still unconfirmed."""
+        cx, w = box[0] + box[2] / 2, box[2]
+        if last_cx is None:
+            need = self.fresh
+        elif abs(cx - last_cx) >= jump_frac * frame_w:
+            need = self.jump
+        else:
+            self._cand = self.pending = None
+            return box
+        c = self._cand
+        if (c and now - c[3] <= self.window and abs(cx - c[0]) < self.near * frame_w
+                and 1 / self.ratio < w / c[1] < self.ratio):
+            c[0], c[1], c[2], c[3] = cx, w, c[2] + 1, now
+        else:
+            c = self._cand = [cx, w, 1, now]
+        if c[2] >= need:
+            self._cand = self.pending = None
+            return box
+        self.pending = (c[2], need, cx / frame_w)
+        return None
+
+
 class FaceFinder:
     # Measured on the Pi with scripts/track_diag.py detect: 0.5 / 1.2 / 5 found the face in 77% of
     # frames (12 ms); 0.75 / 1.1 / 4 found it in 86% (32 ms, still ~30 fps) with no extra false hits.
@@ -43,6 +82,8 @@ class FaceFinder:
         self.clock = clock
         self.count = 0          # detections in the last frame (debug: more than 1 means a spare)
         self._last_cx, self._last_w, self._last_t = None, None, 0.0
+        self._confirm = FaceConfirm()
+        self.pending = None     # (sightings, needed, position) while a new face is not yet confirmed (debug)
 
     def largest_face(self, frame_bgr) -> Optional[Tuple[int, int, int, int]]:
         gray = cv2.cvtColor(frame_bgr, cv2.COLOR_BGR2GRAY)
@@ -53,8 +94,12 @@ class FaceFinder:
         self.count = len(boxes)
         now = self.clock()
         age = now - self._last_t
-        box = pick_face(boxes, self._last_cx if age < self.FORGET else None, frame_bgr.shape[1],
+        last_cx = self._last_cx if age < self.FORGET else None
+        box = pick_face(boxes, last_cx, frame_bgr.shape[1],
                         last_w=self._last_w if age < self.FORGET_SIZE else None)
+        if box:
+            box = self._confirm.check(box, frame_bgr.shape[1], now, last_cx)
+        self.pending = self._confirm.pending if box is None else None
         if box:
             self._last_cx, self._last_w, self._last_t = box[0] + box[2] / 2, box[2], now
         return box
@@ -63,6 +108,8 @@ class FaceFinder:
         """Forget the face being followed (nobody there any more): the next one is judged fresh."""
         self._last_cx = self._last_w = None
         self._last_t = 0.0
+        self._confirm.reset()
+        self.pending = None
 
 
 class PanController:
@@ -272,6 +319,9 @@ class FaceFollower:
             self.face_box = box
             if self.frozen:
                 return
+            pend = getattr(self.finder, "pending", None)
+            if self.debug and pend and pend[0] == 1:  # a new sighting that has to repeat before the head moves
+                self.log(f"[track] new face at {pend[2]:.2f} of width, waiting for {pend[1] - 1} more sightings before turning")
             before = self.pan.angle
             self.servo.set(self.pan.update(box, width))
             self._checks += 1
