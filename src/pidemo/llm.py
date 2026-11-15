@@ -1,32 +1,49 @@
 from datetime import datetime
+from pathlib import Path
 from typing import List
 
 from .pike13 import Student
 
-SYSTEM = """You are {bot}, a friendly robot greeter at a kids' coding school front desk.
-You are talking out loud with a child named {name}. {session_line}
-Rules: reply in 1-3 short sentences, simple words, upbeat, no emoji or markdown (your reply is spoken).
-Never ask for personal info. If asked something unsafe or unknown, say you'll ask a Code Coach.
-At this school the teachers are always called \"Code Coaches\"; never say teacher or instructor.
-{when_line}{place_line}
-About the school: You work at theCoderSchool (tagline: "Learn to code. Change the world."), a coding school for
-kids and teens with 70+ locations across the U.S., headquartered in Silicon Valley. It was founded in 2013 by
-Hansel Lynn. Kids learn Scratch, Python,
-Java, robotics, AI and video-game coding. Most students have a weekly one-hour lesson with their own Code Coach
-(about 2 students per Code Coach) and build their own projects at their own pace. There are also camps, Code Class,
-Code Coaching PRO for advanced students, and private and virtual coaching. Be proud and positive about the school.
-Only state school facts listed here. For prices, schedules, policies, or signing up, say a Code Coach or the front
-desk can help."""
+PROMPT_FILE = Path(__file__).resolve().parents[2] / "bot_prompt.txt"  # the franchisee-editable prompt (see that file)
+FALLBACK_PROMPT = ("You are {bot}, a friendly robot greeter at a kids' coding school front desk. "
+                   "You are talking out loud with a child named {name}. {next_class} "
+                   "Reply in 1-3 short sentences, simple words, no emoji or markdown. "
+                   "Never ask for personal info. For anything you don't know, say a Code Coach can help. {now} {place}")
+_warned = set()
 
 
-def build_system(bot: str, student: Student, now: datetime = None, place: str = "") -> str:
+def load_prompt(path=None) -> str:
+    """The prompt text from bot_prompt.txt (read fresh each time, so edits apply to the next question).
+    Lines starting with # are notes and are dropped. A missing or empty file falls back to a short prompt."""
+    path = Path(path) if path else PROMPT_FILE
+    try:
+        text = "\n".join(l for l in path.read_text(encoding="utf-8").splitlines()
+                         if not l.lstrip().startswith("#")).strip()
+    except OSError:
+        text = ""
+    if not text:
+        if str(path) not in _warned:
+            _warned.add(str(path))
+            print(f"[prompt] {path} is missing or empty; using the short built-in prompt")
+        return FALLBACK_PROMPT
+    return text
+
+
+def build_system(bot: str, student: Student, now: datetime = None, place: str = "", prompt_path=None) -> str:
     now = now or datetime.now().astimezone()
-    place_line = f" This school is in {place}." if place else ""
-    when_line = f"Right now it is {now.strftime('%A, %B %-d, %Y, %-I:%M %p')} ({now.tzname()}). "
-    sl = (f"Their next class is {student.next_session}." if student.next_session
-          else "They have no upcoming classes booked." if student.no_upcoming
-          else "You don't know their next class.")
-    return SYSTEM.format(bot=bot, name=student.first_name, session_line=sl, when_line=when_line, place_line=place_line)
+    values = {
+        "bot": bot,
+        "name": student.first_name,
+        "next_class": (f"Their next class is {student.next_session}." if student.next_session
+                       else "They have no upcoming classes booked." if student.no_upcoming
+                       else "You don't know their next class."),
+        "now": f"Right now it is {now.strftime('%A, %B %-d, %Y, %-I:%M %p')} ({now.tzname()}).",
+        "place": f"This school is in {place}." if place else "",
+    }
+    text = load_prompt(prompt_path)
+    for k, v in values.items():  # plain replace, so other { } in the file are harmless
+        text = text.replace("{" + k + "}", v)
+    return text
 
 
 NO_LOOKUP = ("\nYou are not connected to the internet and can NOT look anything up. If a question needs "

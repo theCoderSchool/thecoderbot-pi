@@ -9,6 +9,7 @@ mic -> Vosk STT (offline) -> Gemini (franchise's own key) -> espeak-ng TTS -> sp
 
 - Hardware & wiring: [docs/HARDWARE.md](docs/HARDWARE.md)
 - Server, pairing & privacy: [docs/SERVER.md](docs/SERVER.md)
+- What the bot is told before it talks (editable, no restart): [bot_prompt.txt](bot_prompt.txt)
 - Franchisee build guide (step by step): [docs/BUILD_GUIDE.html](docs/BUILD_GUIDE.html)
 - Servo and face-tracking settings, tuning tools, troubleshooting: [docs/HARDWARE.md](docs/HARDWARE.md#face-tracking)
 

@@ -222,6 +222,20 @@ def test_chat_history_and_prompt():
     assert "Python 2 on Sat" in build_system("the Coder Bot", Student("Ada", "Python 2 on Sat"))
 
 
+def test_prompt_file_is_editable(tmp_path):
+    from pidemo.llm import build_system, load_prompt
+    f = tmp_path / "p.txt"
+    f.write_text("# a note\nHi {bot}, talk to {name}. {next_class} {place}{x}\nUse {curly} braces freely.\n")
+    out = build_system("Robo", Student("Zoe", "Scratch on Mon"), place="Austin", prompt_path=f)
+    assert out == ("Hi Robo, talk to Zoe. Their next class is Scratch on Mon. This school is in Austin.{x}\n"
+                   "Use {curly} braces freely.")
+    assert "a note" not in out
+    f.write_text("# only notes\n")  # empty -> short built-in fallback, still names the student
+    assert "Zoe" in build_system("Robo", Student("Zoe"), prompt_path=f)
+    assert "Zoe" in build_system("Robo", Student("Zoe"), prompt_path=tmp_path / "missing.txt")
+    assert "Code Coach" in load_prompt()  # the shipped bot_prompt.txt
+
+
 def test_no_key_chat_raises_key_error():
     import pytest
     from pidemo.llm import Chat, LLMKeyError

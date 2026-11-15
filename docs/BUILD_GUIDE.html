@@ -478,12 +478,20 @@ sudo reboot</pre><button type="button">Copy</button></div>
     <div class="idea">
       <div class="tag">Personality</div>
       <h3>Rename it and give it a voice</h3>
-      <p>Set <code>BOT_NAME</code> and <code>BOT_PLACE</code> in the <code>.env</code> file so it introduces itself with your school's name and city. Then edit the instructions it gives Gemini to change how it talks.</p>
+      <p>Set <code>BOT_NAME</code> and <code>BOT_PLACE</code> in the <code>.env</code> file so it introduces itself with your school's name and city. To change how it talks, edit its instructions file (see "Teach it about your school" below).</p>
     </div>
     <div class="idea">
       <div class="tag">Knowledge</div>
       <h3>Teach it about your school</h3>
-      <p>Add your class lineup, hours, prices and summer camps to the bot's instructions so it can answer the questions parents actually ask at the front desk.</p>
+      <p>Everything the bot is told before it talks lives in one plain text file, <code>bot_prompt.txt</code> in the PiDemo folder. Add your class lineup, hours, prices and summer camps there so it can answer the questions parents actually ask at the front desk.</p>
+      <div class="code"><pre>nano ~/PiDemo/bot_prompt.txt</pre><button type="button">Copy</button></div>
+      <ul class="plain">
+        <li>Lines starting with <code>#</code> are notes for you and are never sent to the bot. The notes at the top list the placeholders: <code>{bot}</code>, <code>{name}</code>, <code>{next_class}</code>, <code>{now}</code> and <code>{place}</code>. Keep them spelled exactly, curly braces included. The bot fills them in for each student.</li>
+        <li>Add facts under "About the school". The bot is told to state only facts written there, so anything you leave out it will pass to a Code Coach.</li>
+        <li>Save with Ctrl+O, Enter, then Ctrl+X. <b>No restart needed:</b> the next question the bot answers uses your changes.</li>
+        <li>Keep the "Rules" lines (short spoken replies, no personal info, "Code Coaches") unless you have a reason to change them. The bot also always knows it cannot look things up on the internet, and you can't turn that off from this file.</li>
+      </ul>
+      <div class="expect bad"><b>If it goes wrong</b><span>The bot talks oddly after an edit: put the original back with <code>cd ~/PiDemo &amp;&amp; git checkout bot_prompt.txt</code>. If the file is deleted or empty, the bot says so in its log and uses a very short generic prompt, so it still works.</span></div>
     </div>
     <div class="idea">
       <div class="tag">Hardware</div>
