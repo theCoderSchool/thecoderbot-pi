@@ -47,7 +47,7 @@ def save_atomic(img, path: str) -> None:
     os.replace(tmp, path)
 
 
-EYE_BG, EYE_WHITE, EYE_PUPIL, NOSE, MOUTH = (10, 20, 50), (245, 250, 255), (20, 30, 70), (255, 150, 90), (255, 120, 140)
+EYE_BG, EYE_WHITE, EYE_PUPIL, NOSE = (10, 20, 50), (245, 250, 255), (20, 30, 70), (255, 150, 90)
 MOODS = ("listening", "thinking", "speaking", "idle")
 
 
@@ -63,8 +63,8 @@ def blink_amount(t: float) -> float:
 
 def render_eyes(size: Tuple[int, int], title: str, mood: str = "listening", t: float = 0.0, subtitle: str = ""):
     """Cartoon face for while the bot talks with a student: a title at the top, two big eyes and a nose.
-    mood: listening (wide eyes, pupils drift), thinking (pupils up and to the side, dots), speaking
-    (a small mouth that moves), idle (calm). `t` is the clock in seconds (drives blinks and movement)."""
+    mood: listening (wide eyes, pupils drift), thinking (pupils up and to the side, \"Thinking...\" with blinking dots), speaking
+    (eyes narrowed a little), idle (calm). `t` is the clock in seconds (drives blinks and movement)."""
     import math
     from PIL import Image, ImageDraw
     from .fonts import ellipsize, get_font, wrap_text
@@ -102,14 +102,17 @@ def render_eyes(size: Tuple[int, int], title: str, mood: str = "listening", t: f
             d.ellipse([x + ox - pr * 0.45, cy + oy - pr * 0.6, x + ox + pr * 0.05, cy + oy - pr * 0.1], fill=EYE_WHITE)
     ny = cy + int(r * 0.95)
     d.ellipse([w / 2 - 15, ny - 11, w / 2 + 15, ny + 11], fill=NOSE)
-    if mood == "speaking":
-        open_ = 4 + 10 * abs(math.sin(t * 9))
-        my = ny + 30
-        d.ellipse([w / 2 - 22, my - open_ / 2, w / 2 + 22, my + open_ / 2], fill=MOUTH)
-    elif mood == "thinking":
-        dots = 1 + int(t * 2) % 3
-        for i in range(dots):
-            d.ellipse([w / 2 - 22 + 22 * i, ny + 26, w / 2 - 12 + 22 * i, ny + 36], fill=(160, 220, 255))
+    if mood == "thinking":  # "Thinking" with three dots that light up one after another, then all blink off
+        tf = get_font(26)
+        word = "Thinking"
+        total = d.textlength(word, font=tf) + 6 + 3 * 17
+        x0 = (w - total) / 2
+        d.text((x0, h - 8), word, font=tf, fill=(160, 220, 255), anchor="ls")
+        lit = int(t * 2.5) % 5  # 0..4: no dots, 1, 2, 3 dots, then 3 dots again (a pause) before they blink off
+        for i in range(3):
+            on = lit > i and lit <= 4
+            cx = x0 + d.textlength(word, font=tf) + 10 + 17 * i
+            d.ellipse([cx - 6, h - 19, cx + 6, h - 7], fill=(160, 220, 255) if on else EYE_BG)
     if subtitle:
         sf = get_font(16)
         d.text((w / 2, h - 6), ellipsize(subtitle, lambda s: d.textlength(s, font=sf), w - 16),

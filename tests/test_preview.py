@@ -81,6 +81,9 @@ def test_eyes_screen_moods_blink_and_title():
     assert all(s.shape == (240, 320, 3) for s in shots.values())
     assert len({s.tobytes() for s in shots.values()}) == 4        # each mood looks different
     assert (shots["listening"][5:40] > 200).any()                 # title text is drawn at the top
+    think = [np.array(render_eyes((320, 240), "Hi", "thinking", tt)) for tt in (0.0, 0.5, 1.0, 1.5)]
+    assert (think[0][215:240] > 120).any()                       # the word "Thinking" is there even with no dots lit
+    assert len({x.tobytes() for x in think}) >= 3                # the dots change over time (they blink)
     assert blink_amount(0.08) == 1.0 and blink_amount(1.0) == 0.0  # mid-blink shut, otherwise open
     open_eyes = np.array(render_eyes((320, 240), "Hi", "listening", 1.0))
     shut_eyes = np.array(render_eyes((320, 240), "Hi", "listening", 0.08))

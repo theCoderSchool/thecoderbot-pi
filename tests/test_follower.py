@@ -178,3 +178,43 @@ def test_face_confirm_gives_up_on_stale_sightings():
         c.check(b, 640, i * 0.1, None)
     assert c.check(b, 640, 5.0, None) is None              # the 4th, but 5 s later: starts over
     assert c.pending[0] == 1
+
+
+def test_finder_reset_keeps_a_new_face_being_confirmed():
+    """recenter() resets the finder on every main-loop pass while nobody is there. That must not wipe the
+    sightings counted so far, or a new face could never be confirmed (it broke following once)."""
+    from pidemo.tracker import FaceConfirm, FaceFinder
+    f = FaceFinder.__new__(FaceFinder)   # no camera model needed for this
+    f._confirm, f._last_cx, f._last_w, f._last_t, f.pending = FaceConfirm(), None, None, 0.0, None
+    box = (300, 100, 100, 100)
+    out = []
+    for i in range(4):
+        out.append(f._confirm.check(box, 640, i * 0.1, f._last_cx))
+        f.reset()                        # the app does this every pass
+    assert out[:3] == [None, None, None] and out[3] == box
+
+
+def test_a_spot_that_fools_the_head_once_is_ignored_afterwards():
+    t = [100.0]
+    f, servo, pan = _follower(FakeFinder([RIGHT, RIGHT, None, None, RIGHT]), clock=lambda: t[0])
+    f.debug, f.log = True, lambda m: logged.append(m)
+    logged = []
+    f.submit(FRAME); t[0] += 0.1
+    f.submit(FRAME); t[0] += 0.1          # "face" seen twice, the head turns toward it
+    assert servo.sets and servo.sets[-1] != 90
+    f.submit(FRAME); t[0] += 1.5          # ...and it is gone
+    f.submit(FRAME); t[0] += 0.1          # lost for over a second: remembered as a false hit
+    assert any("not a face" in m for m in logged)
+    pan.reset(); servo.sets.clear()       # head back at centre, the same spot shows the same "face"
+    f.submit(FRAME)
+    assert f.face_box is None and servo.sets and servo.sets[-1] == 90   # ignored: the head stays put
+
+
+def test_a_face_that_stays_is_not_remembered_as_false():
+    t = [100.0]
+    f, servo, pan = _follower(FakeFinder([RIGHT] * 40 + [None, None]), clock=lambda: t[0])
+    for _ in range(40):
+        f.submit(FRAME); t[0] += 0.1      # seen for 4 s: a person
+    t[0] += 1.5
+    f.submit(FRAME)
+    assert f._bad == []

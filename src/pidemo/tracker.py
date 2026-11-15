@@ -108,8 +108,8 @@ class FaceFinder:
         """Forget the face being followed (nobody there any more): the next one is judged fresh."""
         self._last_cx = self._last_w = None
         self._last_t = 0.0
-        self._confirm.reset()
-        self.pending = None
+        # NOT self._confirm.reset(): recenter() calls this every loop pass while nobody is there, which would
+        # wipe the sightings counted so far and no new face could ever be confirmed (candidates expire by themselves)
 
 
 class PanController:
@@ -266,7 +266,20 @@ class FaceFollower:
         self._frame, self._stop = None, False
         self._thread = None
         self._checks, self._rate_t = 0, clock()
+        self._acq = None       # [when, direction] a face was first acted on, until it is lost
+        self._bad = []         # [(direction, until)] places where a "face" turned out to be nothing
         self.frozen = False    # True: still look for the face (face_box, last_face) but never move the head
+
+    BAD_SECONDS = 60.0   # how long a spot that produced a false face is ignored
+    BAD_DEGREES = 8.0    # ...within this many degrees of it (seen from the room, not from the picture)
+    SHORT_TRACK = 2.5    # a "face" that is gone within this long of the head turning to it was a false hit
+
+    def _direction(self, box, width) -> float:
+        """Where in the room a face is (degrees), not where it is in the picture, so a poster that sits at
+        the left of the picture when the head is centred is recognised again at any head angle."""
+        off = ((box[0] + box[2] / 2) / width - 0.5) * getattr(self.pan, "fov", 62.0)
+        base = self.pan.angle if getattr(self.pan, "camera_on_head", True) else 90.0
+        return base + getattr(self.pan, "sign", -1) * off
 
     def freeze(self):
         """Hold the head where it is (a student is talking to the bot). The face is still checked so the
@@ -314,8 +327,22 @@ class FaceFollower:
         width = frame.shape[1]
         with self._lock:
             now = self.clock()
+            if box and not self.frozen:
+                where = self._direction(box, width)
+                self._bad = [b for b in self._bad if b[1] > now]
+                if any(abs(where - d) < self.BAD_DEGREES for d, _ in self._bad):
+                    box = None  # a spot that already fooled the head: not a person
+                elif self._acq is None:
+                    self._acq = [now, where]
             if box:
                 self.last_face = now
+            elif self._acq and now - self.last_face > 1.0:
+                if self.last_face - self._acq[0] < self.SHORT_TRACK:  # gone almost at once: it was never a person
+                    self._bad.append((self._acq[1], now + self.BAD_SECONDS))
+                    if self.debug:
+                        self.log(f"[track] that was not a face (gone within {self.SHORT_TRACK:.0f}s): "
+                                 f"ignoring the spot at {self._acq[1]:.0f} degrees for {self.BAD_SECONDS:.0f}s")
+                self._acq = None
             self.face_box = box
             if self.frozen:
                 return
