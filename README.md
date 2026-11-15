@@ -1,21 +1,24 @@
-# PiDemoCode
+# PiDemo
 
 A front-desk demo bot for franchisees. A student shows a Pike13 QR code, the bot greets them by name with their next class, turns its head to follow them, and answers spoken questions via a cloud LLM.
 
 ```
-camera -> QR -> Pike13 (name, next session) -> face tracking -> servo pan
-mic -> Vosk STT (offline) -> Claude -> espeak-ng TTS -> speaker
+camera -> QR -> TCS server -> Pike13 (first name, next class) -> face tracking -> servo pan
+mic -> Vosk STT (offline) -> Gemini (franchise's own key) -> espeak-ng TTS -> speaker
 ```
 
 - Hardware & wiring: [docs/HARDWARE.md](docs/HARDWARE.md)
-- Pike13 setup & privacy: [docs/PIKE13.md](docs/PIKE13.md)
+- Server, pairing & privacy: [docs/SERVER.md](docs/SERVER.md)
+- Franchisee build guide (step by step): [docs/BUILD_GUIDE.html](docs/BUILD_GUIDE.html)
+- Servo and face-tracking settings, tuning tools, troubleshooting: [docs/HARDWARE.md](docs/HARDWARE.md#face-tracking)
 
 ## Install on the Pi
 ```bash
-git clone <this repo> PiDemoCode && cd PiDemoCode
+git clone https://github.com/theCoderSchool/PiDemo.git && cd PiDemo
 ./scripts/install_pi.sh
-nano .env            # Pike13 + Anthropic keys
-.venv/bin/pidemo
+sudo reboot          # once, so the servo's hardware PWM setting takes effect
+nano .env            # optional; defaults work. Recommended: SERVO_SPEED=200 and TRACK_MODE=predictive
+.venv/bin/pidemo     # first run shows a QR: a manager scans it to log in to Pike13 and paste a Google API key
 ```
 Autostart: edit paths in `scripts/pidemo.service`, copy to `/etc/systemd/system/`, `sudo systemctl enable --now pidemo`.
 
@@ -28,4 +31,4 @@ pytest
 ```
 
 ## Status
-Skeleton: logic is unit-tested; hardware paths (LCD, servo, picamera2, Vosk) are untested on real hardware yet.
+Server + pairing + client are tested locally against fakes. Hardware paths (servo on hardware PWM, camera, face tracking, LCD) are tested on a Pi. Not yet tested: real Pike13 responses, real Gemini calls, and tracking while the bot is talking.

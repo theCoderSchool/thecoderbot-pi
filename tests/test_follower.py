@@ -1,0 +1,118 @@
+import threading
+import time
+from types import SimpleNamespace
+
+from pidemo.tracker import FaceFollower, PanController, PredictivePanController
+
+FRAME = SimpleNamespace(shape=(480, 640, 3))
+RIGHT = (500, 0, 100, 100)  # a face right of centre: the head should turn that way
+
+
+class FakeFinder:
+    def __init__(self, boxes=(), gate=None, fail_first=False):
+        self.boxes, self.gate, self.fail_first = list(boxes), gate, fail_first
+        self.seen, self.resets, self.count = [], 0, 1
+
+    def largest_face(self, frame):
+        self.seen.append(frame)
+        if self.gate is not None and len(self.seen) == 1:
+            self.gate.wait(2)
+        if self.fail_first and len(self.seen) == 1:
+            raise ValueError("bad frame")
+        return self.boxes.pop(0) if self.boxes else None
+
+    def reset(self):
+        self.resets += 1
+
+
+class FakeServo:
+    def __init__(self):
+        self.sets = []
+
+    def set(self, angle):
+        self.sets.append(angle)
+
+
+def _wait(cond, timeout=2.0):
+    end = time.time() + timeout
+    while time.time() < end:
+        if cond():
+            return True
+        time.sleep(0.005)
+    return False
+
+
+def _follower(finder, **kw):
+    servo = FakeServo()
+    pan = kw.pop("pan", None) or PanController(clock=lambda: 0.0)
+    return FaceFollower(finder, pan, servo, **kw), servo, pan
+
+
+def test_inline_mode_processes_each_frame_in_submit():
+    f, servo, pan = _follower(FakeFinder([RIGHT]))
+    assert f.face_box is None and f.last_face == 0.0
+    f.submit(FRAME)                       # never started: runs right here
+    assert f.face_box == RIGHT and f.last_face > 0
+    assert servo.sets and servo.sets[-1] < 90 and servo.sets[-1] == pan.angle
+
+
+def test_no_face_holds_the_head_and_clears_the_box():
+    f, servo, pan = _follower(FakeFinder([RIGHT, None]), pan=PanController(clock=lambda: 0.0))
+    f.submit(FRAME)
+    angle = pan.angle
+    f.submit(FRAME)
+    assert f.face_box is None and pan.angle == angle and servo.sets[-1] == angle
+
+
+def test_threaded_worker_processes_and_keeps_only_the_newest_waiting_frame():
+    gate = threading.Event()
+    finder = FakeFinder([RIGHT, RIGHT, RIGHT], gate=gate)
+    f, servo, _ = _follower(finder)
+    f.start()
+    try:
+        f1, f2, f3 = (SimpleNamespace(shape=(480, 640, 3), n=i) for i in (1, 2, 3))
+        f.submit(f1)
+        assert _wait(lambda: len(finder.seen) == 1)   # worker has f1 and is stuck inside the finder
+        f.submit(f2)
+        f.submit(f3)                                   # replaces f2: a frame nobody has looked at is stale
+        gate.set()
+        assert _wait(lambda: len(finder.seen) == 2 and len(servo.sets) == 2)
+        assert [x.n for x in finder.seen] == [1, 3]
+    finally:
+        f.stop()
+
+
+def test_worker_survives_a_frame_that_raises():
+    logs = []
+    finder = FakeFinder([RIGHT], fail_first=True)
+    f, servo, _ = _follower(finder, log=logs.append)
+    f.start()
+    try:
+        f.submit(FRAME)
+        assert _wait(lambda: len(finder.seen) == 1 and any("error" in l for l in logs))
+        f.submit(FRAME)                                # the thread is still alive and still working
+        assert _wait(lambda: len(servo.sets) == 1)
+    finally:
+        f.stop()
+
+
+def test_recenter_sends_the_head_back_forgets_the_face_and_reports_what_it_did():
+    f, servo, pan = _follower(FakeFinder([RIGHT]))
+    f.submit(FRAME)
+    assert pan.angle != 90
+    assert f.recenter() is True
+    assert pan.angle == 90 and servo.sets[-1] == 90 and f.face_box is None and f.finder.resets == 1
+    assert f.recenter() is False                       # already centred: nothing to move, but the face is forgotten
+    assert f.finder.resets == 2 and servo.sets[-1] == 90
+    assert f.recenter(force=True) is True
+
+
+def test_debug_log_has_real_moves_and_the_check_rate():
+    logs, t = [], [0.0]
+    pan = PredictivePanController(clock=lambda: t[0])
+    f, _, _ = _follower(FakeFinder([RIGHT] * 3), pan=pan, debug=True, log=logs.append, clock=lambda: t[0])
+    for _ in range(3):
+        t[0] += 2.0                                    # 3 frames over 6 s -> 0.5 checks/s
+        f.submit(FRAME)
+    assert any("head 90 ->" in l and "face 100px" in l for l in logs)
+    assert any("face checks/s" in l for l in logs)

@@ -1,0 +1,621 @@
+<title>Coder Bot Build Guide</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700&family=Instrument+Sans:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap">
+<style>
+/* Layout: one narrow reading column, sticky section tabs, bench-manual feel: checklists, pin map, boxed commands. */
+:root{
+  --bg:#EDF1F3; --surface:#F8FAFB; --ink:#13232B; --muted:#52646D; --line:#CBD6DB;
+  --accent:#0A7B5C; --accent-ink:#FFFFFF; --accent-soft:#D7EEE6;
+  --warn-bg:#FFF1D6; --warn-ink:#6B4200; --warn-line:#E9C77E;
+  --code-bg:#13232B; --code-ink:#DCEBEF;
+  --pin-pwr:#C2392B; --pin-gnd:#13232B; --pin-spi:#1F6FB5; --pin-io:#7A4FB0; --pin-off:#B5C3C9;
+  --f-display:'Bricolage Grotesque','Avenir Next','Segoe UI',system-ui,sans-serif;
+  --f-body:'Instrument Sans','Segoe UI',system-ui,-apple-system,sans-serif;
+  --f-mono:'JetBrains Mono',ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
+  --bg:#0E171C; --surface:#152229; --ink:#E3EEF1; --muted:#93A8B1; --line:#263840;
+  --accent:#3CCB9C; --accent-ink:#04231A; --accent-soft:#12372E;
+  --warn-bg:#3A2C0E; --warn-ink:#F2C77A; --warn-line:#6B521D;
+  --code-bg:#0A1115; --code-ink:#CFE3E8;
+  --pin-pwr:#FF7A6B; --pin-gnd:#E3EEF1; --pin-spi:#6FB4F2; --pin-io:#B79AE6; --pin-off:#3A4E57;
+  color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#0E171C; --surface:#152229; --ink:#E3EEF1; --muted:#93A8B1; --line:#263840;
+  --accent:#3CCB9C; --accent-ink:#04231A; --accent-soft:#12372E;
+  --warn-bg:#3A2C0E; --warn-ink:#F2C77A; --warn-line:#6B521D;
+  --code-bg:#0A1115; --code-ink:#CFE3E8;
+  --pin-pwr:#FF7A6B; --pin-gnd:#E3EEF1; --pin-spi:#6FB4F2; --pin-io:#B79AE6; --pin-off:#3A4E57;
+  color-scheme:dark}
+
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+@media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+body{background:var(--bg);color:var(--ink);font-family:var(--f-body);font-size:16px;line-height:1.6;margin:0}
+body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);background:var(--surface);z-index:10}
+.wrap{max-width:820px;margin-inline:auto;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+a{color:var(--accent)}
+code{font-family:var(--f-mono);font-size:.88em;background:var(--accent-soft);padding:.08em .35em;border-radius:3px}
+h1,h2,h3{font-family:var(--f-display);line-height:1.15;text-wrap:balance;margin:0}
+h1{font-size:clamp(2rem,6vw,3rem);font-weight:700;letter-spacing:-.02em}
+h2{font-size:1.65rem;font-weight:700;letter-spacing:-.01em}
+h3{font-size:1.1rem;font-weight:700}
+p{margin:0}
+.eyebrow{font-family:var(--f-mono);font-size:.74rem;letter-spacing:.1em;text-transform:uppercase;color:var(--muted)}
+
+header.top{background:var(--surface);border-bottom:1px solid var(--line);padding-block:40px 28px}
+header.top .wrap{display:grid;gap:14px}
+.lede{font-size:1.1rem;color:var(--muted);max-width:60ch}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:4px}
+.chip{font-family:var(--f-mono);font-size:.75rem;border:1px solid var(--line);border-radius:999px;padding:3px 10px;color:var(--muted);background:var(--bg)}
+.chip.draft{border-color:var(--warn-line);background:var(--warn-bg);color:var(--warn-ink)}
+
+nav.tabs{position:sticky;top:env(safe-area-inset-top,0px);z-index:20;background:var(--surface);border-bottom:1px solid var(--line)}
+nav.tabs .wrap{display:flex;gap:4px;overflow-x:auto;padding-block:6px}
+nav.tabs a{flex:none;text-decoration:none;color:var(--muted);font-weight:600;font-size:.9rem;padding:6px 12px;border-radius:6px}
+nav.tabs a:hover{color:var(--ink);background:var(--bg)}
+nav.tabs a:focus-visible,button:focus-visible,input:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+
+main section{padding-block:44px 8px;scroll-margin-top:60px}
+.sec-head{display:grid;gap:6px;margin-bottom:18px}
+.sec-head p{color:var(--muted);max-width:62ch}
+.stack{display:grid;gap:14px}
+
+.panel{background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:16px 18px}
+.note{background:var(--warn-bg);color:var(--warn-ink);border:1px solid var(--warn-line);border-radius:8px;padding:12px 16px;font-size:.95rem}
+.note strong{font-weight:600}
+
+/* Checklists */
+.progress{display:flex;align-items:center;gap:12px;font-family:var(--f-mono);font-size:.8rem;color:var(--muted)}
+.bar{flex:1;height:6px;background:var(--line);border-radius:3px;overflow:hidden}
+.bar i{display:block;height:100%;width:0;background:var(--accent);transition:width .2s}
+.checks{list-style:none;margin:0;padding:0;display:grid;border:1px solid var(--line);border-radius:8px;background:var(--surface);overflow:hidden}
+.checks li+li{border-top:1px solid var(--line)}
+.checks label{display:grid;grid-template-columns:auto 1fr;gap:6px 14px;padding:12px 16px;cursor:pointer;align-items:start}
+.checks input{width:20px;height:20px;margin:2px 0 0;accent-color:var(--accent)}
+.checks .t{font-weight:600}
+.checks .d{grid-column:2;color:var(--muted);font-size:.92rem}
+.checks input:checked ~ .t{color:var(--muted);text-decoration:line-through;text-decoration-thickness:1px}
+.qty{font-family:var(--f-mono);font-size:.78rem;color:var(--muted);font-weight:400;margin-left:6px}
+.plain{margin:0;padding-left:1.2em;display:grid;gap:6px}.plain b{color:var(--ink)}
+.sub{font-family:var(--f-mono);font-size:.74rem;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);margin:10px 0 -4px}
+
+/* Steps */
+.steps{list-style:none;counter-reset:s;margin:0;padding:0;display:grid;gap:12px}
+.steps>li{counter-increment:s;display:grid;grid-template-columns:2rem 1fr;gap:4px 14px}
+.steps>li::before{content:counter(s);font-family:var(--f-mono);font-weight:500;width:2rem;height:2rem;border-radius:50%;background:var(--accent);color:var(--accent-ink);display:grid;place-items:center;font-size:.9rem;margin-top:2px}
+.steps>li>*{grid-column:2}
+.steps>li>.hd{font-weight:600}
+.steps p{color:var(--muted)}
+.steps p b,.panel p b{color:var(--ink);font-weight:600}
+
+/* Code */
+.code{position:relative;background:var(--code-bg);color:var(--code-ink);border-radius:8px;margin-block:2px}
+.code pre{margin:0;padding:12px 70px 12px 14px;overflow-x:auto;font-family:var(--f-mono);font-size:.84rem;line-height:1.55}
+.code button{position:absolute;top:8px;right:8px;font:inherit;font-family:var(--f-mono);font-size:.7rem;background:transparent;color:var(--code-ink);border:1px solid color-mix(in srgb,var(--code-ink) 35%,transparent);border-radius:5px;padding:3px 8px;cursor:pointer}
+.code button:hover{background:color-mix(in srgb,var(--code-ink) 14%,transparent)}
+.expect{display:flex;gap:8px;font-size:.92rem;color:var(--ink)}
+.expect b{font-family:var(--f-mono);font-size:.72rem;letter-spacing:.06em;text-transform:uppercase;color:var(--accent);padding-top:3px;flex:none}
+.expect.bad b{color:var(--pin-pwr)}
+
+/* Wiring */
+.wiring{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:18px;align-items:start}
+@media (max-width:700px){.wiring{grid-template-columns:minmax(0,1fr)}}
+.tablewrap{overflow-x:auto;border:1px solid var(--line);border-radius:8px;background:var(--surface)}
+table{border-collapse:collapse;width:100%;font-size:.9rem}
+th,td{text-align:left;padding:8px 12px;border-bottom:1px solid var(--line);vertical-align:top}
+tr:last-child td{border-bottom:0}
+th{font-family:var(--f-mono);font-size:.7rem;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);font-weight:500;background:var(--bg)}
+td.m{font-family:var(--f-mono);font-size:.84rem;white-space:nowrap}
+.dot{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:7px;vertical-align:baseline}
+.legend{display:flex;flex-wrap:wrap;gap:6px 16px;font-size:.82rem;color:var(--muted);margin-top:8px}
+svg.pins{width:100%;max-width:420px;height:auto;display:block;margin-inline:auto}
+svg.pins text{font-family:var(--f-mono);font-size:10.5px;fill:var(--muted)}
+svg.pins text.u{fill:var(--ink);font-weight:500}
+svg.pins .board{fill:var(--bg);stroke:var(--line)}
+
+/* Ideas */
+.ideas{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:14px}
+.idea{background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:16px 18px;display:grid;gap:8px;align-content:start}
+.idea .tag{font-family:var(--f-mono);font-size:.7rem;letter-spacing:.08em;text-transform:uppercase;color:var(--accent)}
+.idea p{color:var(--muted);font-size:.94rem}
+.idea.wide{grid-column:1/-1}
+
+@media print{
+  :root{--bg:#fff;--surface:#fff}
+  body{font-size:13px;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+  body::before,nav.tabs,.code button,.progress,.checks .d a{display:none!important}
+  header.top{padding-block:0 16px}
+  main section{padding-block:28px 0;break-before:auto}
+  #assemble,#test,#expand{break-before:page}
+  .panel,.idea,.checks li,.steps>li,.tablewrap,svg.pins,.note,.expect{break-inside:avoid}
+  h2,h3{break-after:avoid}
+  .code pre{white-space:pre-wrap;padding-right:14px}
+  .wrap{max-width:none}
+}
+footer{margin-top:56px;padding-block:24px 48px;border-top:1px solid var(--line);color:var(--muted);font-size:.88rem}
+</style>
+
+<header class="top">
+  <div class="wrap">
+    <div class="eyebrow">The Coder School · Franchise kit</div>
+    <h1>Coder Bot Build Guide</h1>
+    <p class="lede">A front-desk robot that greets students by name when they show their Pike13 QR code, follows them with its head, and answers spoken questions. This guide covers what is in the box, how to put it together, and how to check each part works.</p>
+    <div class="chips">
+      <span class="chip draft">Draft v0.1</span>
+      <span class="chip">About 2 hours</span>
+      <span class="chip">No soldering</span>
+    </div>
+  </div>
+</header>
+
+<nav class="tabs" aria-label="Sections">
+  <div class="wrap">
+    <a href="#inventory">1 · Inventory</a>
+    <a href="#prep">2 · Before you start</a>
+    <a href="#assemble">3 · Camera &amp; power</a>
+    <a href="#connect">4 · Connect</a>
+    <a href="#software">5 · Install</a>
+    <a href="#test">6 · Add parts &amp; test</a>
+    <a href="#expand">7 · Go further</a>
+  </div>
+</nav>
+
+<main class="wrap">
+
+<section id="inventory">
+  <div class="sec-head">
+    <div class="eyebrow">Step 1</div>
+    <h2>Check your inventory</h2>
+    <p>Unpack the kit and tick each item off. Your ticks are saved in this browser only.</p>
+  </div>
+  <div class="stack">
+    <div class="progress"><span id="inv-count">0 / 0</span><div class="bar"><i id="inv-bar"></i></div></div>
+    <div class="sub">In the kit</div>
+    <ul class="checks" id="inv-kit"></ul>
+    <div class="sub">You supply</div>
+    <ul class="checks" id="inv-you"></ul>
+  </div>
+</section>
+
+<section id="prep">
+  <div class="sec-head">
+    <div class="eyebrow">Step 2</div>
+    <h2>Before you start</h2>
+    <p>Two things take a few minutes and are easier to do before the hardware is on the desk.</p>
+  </div>
+  <div class="stack">
+    <div class="panel stack">
+      <h3>Put the operating system on the SD card</h3>
+      <ol class="steps">
+        <li><span class="hd">Open Raspberry Pi Imager on your computer</span><p>Download it from raspberrypi.com/software.</p></li>
+        <li><span class="hd">Choose Raspberry Pi 4 and Raspberry Pi OS (64-bit)</span><p>Choose the recommended version. The install script works on the current release (Trixie) and the previous one (Bookworm).</p></li>
+        <li><span class="hd">Open the settings (gear icon) before writing</span><p>Set the username to <code>pi</code>, choose a password, enter the school Wi-Fi, and turn on SSH. The autostart file assumes the user is <code>pi</code>.</p></li>
+        <li><span class="hd">Write the card, put it in the Pi, and leave the Pi unplugged</span><p>You will power it on after assembly.</p></li>
+      </ol>
+    </div>
+    <div class="panel stack">
+      <h3>Get a Google API key</h3>
+      <p>The bot's answers come from Google's Gemini service, billed to your school. Create a key in a Google Cloud project with <b>billing turned on</b> and set a budget cap. Free-tier projects may let Google use the conversations to improve its products, so use a billed project.</p>
+      <p>You will paste this key into the bot's setup page during the first run. You also need the Pike13 manager login for your location.</p>
+    </div>
+  </div>
+</section>
+
+<section id="assemble">
+  <div class="sec-head">
+    <div class="eyebrow">Step 3</div>
+    <h2>Attach the camera and power on</h2>
+    <p>Start small: only the camera and power. You add the screen, servo and speakerphone after you can log in to the Pi, so that if something fails you know which part caused it.</p>
+  </div>
+  <div class="stack">
+
+    <div class="note"><strong>Skip the case that came with the Pi.</strong> The screen and servo plug into the header pins on top of the board, and a closed case has no way to let those wires out. Metal cases such as the aluminum ones in starter kits also weaken Wi-Fi, and their fan can use the same 5V pin as the servo, so leave the fan unplugged. Keep the Pi out of the case. The robot's own body is its enclosure. The heat sinks from the kit are still worth fitting. You do that in Step 6, just before the full test.</div>
+
+    <div class="panel stack">
+      <h3>Attach the camera</h3>
+      <ol class="steps">
+        <li><span class="hd">Lift the black tab on the CAMERA port</span><p>It is the flat port between the HDMI ports and the audio jack. It is labelled CAMERA. The one marked DISPLAY is not the right one.</p></li>
+        <li><span class="hd">Slide the ribbon in, then press the tab down</span><p>The blue side of the ribbon faces the Ethernet port. The ribbon should sit straight and not pull out when you tug lightly.</p></li>
+      </ol>
+    </div>
+
+    <div class="panel stack">
+      <h3>Power on</h3>
+      <ol class="steps">
+        <li><span class="hd">Put the SD card into the slot on the underside of the Pi</span></li>
+        <li><span class="hd">Plug in the Pi's own power adapter</span><p>Leave the screen, servo, speakerphone and the second 5V adapter disconnected for now.</p></li>
+        <li><span class="hd">Wait about 2 minutes</span><p>The green light flickers while the Pi starts up, then settles. The first start takes longer than later ones.</p></li>
+      </ol>
+    </div>
+  </div>
+</section>
+
+<section id="connect">
+  <div class="sec-head">
+    <div class="eyebrow">Step 4</div>
+    <h2>Connect to the Pi</h2>
+    <p>The Pi has no screen or keyboard in this kit, so you control it from your computer over your Wi-Fi. The method is called SSH. Everything you type after you connect runs on the Pi, not on your computer.</p>
+  </div>
+  <div class="stack">
+    <div class="panel stack">
+      <ol class="steps">
+        <li><span class="hd">Make sure your computer is on the same Wi-Fi as the Pi</span><p>Use the network you entered when you wrote the SD card.</p></li>
+        <li><span class="hd">Open a terminal</span><p>On a Mac, open Terminal. On Windows 10 or 11, open PowerShell.</p></li>
+        <li><span class="hd">Connect</span>
+          <div class="code"><pre>ssh pi@raspberrypi.local</pre><button type="button">Copy</button></div>
+          <p>Use the hostname you chose in the imager if you changed it.</p></li>
+        <li><span class="hd">Answer the questions</span><p>The first time, it asks "Are you sure you want to continue connecting?". Type <code>yes</code> and press Return. Then type the password you set. Nothing appears on screen as you type, which is normal.</p></li>
+        <li><span class="hd">Check the prompt</span><p>When it works, the line starts with <code>pi@raspberrypi:~ $</code>. Type <code>exit</code> any time to return to your own computer.</p></li>
+      </ol>
+      <div class="expect"><b>Expect</b><span>A <code>pi@raspberrypi</code> prompt. You are now typing on the Pi.</span></div>
+    </div>
+    <div class="panel stack">
+      <h3>If it won't connect</h3>
+      <div class="tablewrap"><table>
+        <tr><th>You see</th><th>What it means</th></tr>
+        <tr><td class="m">Could not resolve hostname</td><td>The Pi is not on your network yet. Wait another minute and retry. If it still fails, check the Wi-Fi name, password and country you entered when writing the card. A network cable from the Pi to your router also works.</td></tr>
+        <tr><td class="m">Connection refused</td><td>SSH was not turned on when the card was written. Write the card again with SSH enabled in the settings.</td></tr>
+        <tr><td class="m">Permission denied</td><td>Wrong password. The username is <code>pi</code> unless you chose another.</td></tr>
+        <tr><td class="m">Connection timed out</td><td>Your computer and the Pi are on different networks. School guest Wi-Fi often blocks devices from seeing each other, so use the staff network or a network cable.</td></tr>
+      </table></div>
+      <div class="note"><strong>Raspberry Pi Connect is optional.</strong> It is a Raspberry Pi service that lets you reach the Pi from a web browser. It is not needed for this kit, and it gives anyone with that account access to a device that has a camera and microphone, so leave it off unless you want it.</div>
+    </div>
+  </div>
+</section>
+
+<section id="software">
+  <div class="sec-head">
+    <div class="eyebrow">Step 5</div>
+    <h2>Install the software</h2>
+    <p>You should still be logged in to the Pi from the last step. If not, connect again first.</p>
+  </div>
+  <div class="stack">
+    <div class="panel stack">
+      <ol class="steps">
+        <li><span class="hd">Update the system</span>
+          <div class="code"><pre>sudo apt update &amp;&amp; sudo apt full-upgrade -y</pre><button type="button">Copy</button></div>
+          <p>This can take several minutes the first time.</p></li>
+        <li><span class="hd">Download the bot software</span>
+          <div class="code"><pre>git clone https://github.com/theCoderSchool/PiDemo.git
+cd PiDemo</pre><button type="button">Copy</button></div></li>
+        <li><span class="hd">Run the installer</span>
+          <div class="code"><pre>./scripts/install_pi.sh</pre><button type="button">Copy</button></div>
+          <p>It installs the camera, audio and servo packages, turns on the screen interface (SPI) and the servo's hardware PWM, and downloads an offline speech model. This takes several minutes.</p></li>
+        <li><span class="hd">Restart the Pi</span><p>This restart is required: the servo setting only takes effect after a reboot.</p>
+          <div class="code"><pre>sudo reboot</pre><button type="button">Copy</button></div></li>
+      </ol>
+    </div>
+  </div>
+</section>
+
+<section id="test">
+  <div class="sec-head">
+    <div class="eyebrow">Step 6</div>
+    <h2>Add each part and test it</h2>
+    <p>Test the camera first, since it is already connected. Then power off and wire the rest, and test those one at a time before running the whole bot. If something fails, fix it here, where the cause is easy to find. Log in and run <code>cd PiDemo</code> first.</p>
+  </div>
+  <div class="stack">
+    <div class="progress"><span id="test-count">0 / 0</span><div class="bar"><i id="test-bar"></i></div></div>
+    <ul class="checks" id="tests"></ul>
+
+    <div class="panel stack" id="t-camera">
+      <h3>Camera</h3>
+      <div class="code"><pre>rpicam-hello --list-cameras
+rpicam-still -o ~/test.jpg</pre><button type="button">Copy</button></div>
+      <div class="expect"><b>Expect</b><span>The first command lists an <code>ov5647</code> camera. The second finishes without errors and creates <code>test.jpg</code>. With a monitor attached, <code>rpicam-hello</code> shows a live picture.</span></div>
+      <div class="expect bad"><b>If not</b><span>"No cameras available": power off, reseat the ribbon at both ends, and check the blue side faces the Ethernet port.</span></div>
+    </div>
+
+    <div class="panel stack" id="t-wiring">
+      <h3>Camera works? Now add the other parts</h3>
+      <p>Once the camera test passes, shut the Pi down with <code>sudo shutdown now</code>, wait until the green light stops, then unplug its power. Work through the three blocks below, then power on and carry on with the audio, screen and servo tests.</p>
+    </div>
+
+    <div class="panel stack">
+      <h3>Wire the screen and servo</h3>
+      <p><b>Unplug the Pi's power first.</b> Both connect to the Pi's 40-pin header. Hold the Pi with the header along the top edge. Pin 1 is the top-left pin, the corner nearest the SD card slot. Odd pins run down the left column, even pins down the right.</p>
+      <div class="wiring">
+        <div>
+          <svg class="pins" id="pinmap" role="img" aria-label="Raspberry Pi 40-pin header with the ten used pins labelled"></svg>
+          <div class="legend">
+            <span><i class="dot" style="background:var(--pin-pwr)"></i>Power</span>
+            <span><i class="dot" style="background:var(--pin-gnd)"></i>Ground</span>
+            <span><i class="dot" style="background:var(--pin-spi)"></i>Screen data</span>
+            <span><i class="dot" style="background:var(--pin-io)"></i>Control</span>
+          </div>
+        </div>
+        <div class="stack">
+          <h3>Waveshare 2" LCD</h3>
+          <div class="tablewrap"><table>
+            <tr><th>LCD pin</th><th>Pi pin</th><th>Pi name</th></tr>
+            <tr><td class="m">VCC</td><td class="m">1</td><td>3.3V</td></tr>
+            <tr><td class="m">GND</td><td class="m">6</td><td>Ground</td></tr>
+            <tr><td class="m">DIN</td><td class="m">19</td><td>GPIO10 (MOSI)</td></tr>
+            <tr><td class="m">CLK</td><td class="m">23</td><td>GPIO11 (SCLK)</td></tr>
+            <tr><td class="m">CS</td><td class="m">24</td><td>GPIO8 (CE0)</td></tr>
+            <tr><td class="m">DC</td><td class="m">22</td><td>GPIO25</td></tr>
+            <tr><td class="m">RST</td><td class="m">13</td><td>GPIO27</td></tr>
+            <tr><td class="m">BL</td><td class="m">12</td><td>GPIO18</td></tr>
+          </table></div>
+          <h3>SG90 servo</h3>
+          <div class="tablewrap"><table>
+            <tr><th>Servo wire</th><th>Goes to</th></tr>
+            <tr><td><i class="dot" style="background:#E08A00"></i>Orange / yellow</td><td class="m">Pi pin 32 (GPIO12)</td></tr>
+            <tr><td><i class="dot" style="background:#C2392B"></i>Red</td><td>Second 5V adapter, <b>not</b> the Pi</td></tr>
+            <tr><td><i class="dot" style="background:#6B4A2B"></i>Brown</td><td>Second adapter ground <b>and</b> a Pi ground pin (pin 9 works)</td></tr>
+          </table></div>
+        </div>
+      </div>
+      <div class="note"><strong>Power the servo from its own 5V supply.</strong> The servo draws a burst of current when it moves. Taking that from the Pi's 5V pin can drop the voltage and reboot the Pi. The brown wire must also reach a Pi ground pin so both supplies share a common ground.</div>
+      <ol class="steps">
+        <li><span class="hd">Connect the eight LCD wires</span><p>Use the table above. Double-check VCC goes to <b>3.3V (pin 1)</b>, not 5V.</p></li>
+        <li><span class="hd">Connect the servo signal wire to pin 32</span><p>Then connect red to the second adapter's 5V output and brown to its ground, with a second brown-side jumper to Pi pin 9. Pin 32 is one of the Pi's two hardware PWM pins, which is what keeps the servo smooth.</p></li>
+        <li><span class="hd">Leave the second adapter unplugged for now</span><p>You plug it in for the servo test below.</p></li>
+      </ol>
+    </div>
+
+    <div class="panel stack">
+      <h3>Plug in the speakerphone</h3>
+      <ol class="steps">
+        <li><span class="hd">Plug the NUROUM A05U into a USB port on the Pi</span><p>It is both the microphone and the speaker. No other audio wiring is needed.</p></li>
+      </ol>
+    </div>
+
+    <div class="panel stack">
+      <h3>Mount the head</h3>
+      <ol class="steps">
+        <li><span class="hd">Attach the camera to the servo horn</span><p>Use a 3D-printed or cardboard head. The camera must turn with the servo, since the bot steers by watching where the face moves in the picture.</p></li>
+        <li><span class="hd">Keep the screen fixed on the body</span><p>Make sure the head can turn side to side without pulling the camera ribbon tight.</p></li>
+      </ol>
+    </div>
+
+
+    <div class="panel stack" id="t-audio">
+      <h3>Speaker and microphone</h3>
+      <div class="code"><pre>espeak-ng "Hello, I am the Coder Bot"
+arecord -d 3 -f S16_LE -r 16000 ~/t.wav &amp;&amp; aplay ~/t.wav</pre><button type="button">Copy</button></div>
+      <div class="expect"><b>Expect</b><span>You hear the greeting, then hear your own voice played back after three seconds of recording.</span></div>
+      <div class="expect bad"><b>If not</b><span>Run <code>arecord -l</code> to confirm the speakerphone is listed. On the desktop, pick it as the audio output. Otherwise choose it under <code>sudo raspi-config</code> &gt; System Options &gt; Audio.</span></div>
+    </div>
+
+    <div class="panel stack" id="t-lcd">
+      <h3>Screen</h3>
+      <div class="code"><pre>.venv/bin/python -c "from pidemo.display import LcdDisplay; LcdDisplay().show('Hello', 'Screen works')"</pre><button type="button">Copy</button></div>
+      <div class="expect"><b>Expect</b><span>The screen lights up dark blue with "Hello" and "Screen works".</span></div>
+      <div class="expect bad"><b>If not</b><span>Blank white or black: check <code>ls /dev/spidev0.*</code> lists a device (if not, run <code>sudo raspi-config nonint do_spi 0</code> and reboot) and re-check the BL, DC and RST wires. Wrong colors or mirrored image: tell your Coder School contact which way it looks.</span></div>
+    </div>
+
+    <div class="panel stack" id="t-servo">
+      <h3>Servo</h3>
+      <p>Plug in the second 5V adapter. Then:</p>
+      <div class="code"><pre>.venv/bin/python scripts/servo_test.py</pre><button type="button">Copy</button></div>
+      <div class="expect"><b>Expect</b><span>The script prints <code>Using: HardwarePwmServo</code>, then the horn makes big moves, holding still at each spot and returning to the same place, and finally takes small 1-degree steps. Look at the end for the power check: it should report no under-voltage.</span></div>
+      <div class="expect bad"><b>If not</b><span>Nothing moves or it says <code>hardware PWM not available</code>: check the signal wire is on pin 32, run <code>grep pwm /boot/firmware/config.txt</code> (it should show <code>dtoverlay=pwm,pin=12,func=4</code>; if not, add it with <code>echo "dtoverlay=pwm,pin=12,func=4" | sudo tee -a /boot/firmware/config.txt</code>), then reboot. Still nothing: confirm the red wire has 5V and the brown wire reaches both the adapter ground and Pi pin 9. Pi reboots or the power check reports under-voltage: the servo is drawing power from the Pi, so recheck the red wire. A small tremble at rest is normal. A strong buzz or shake is not, so tell your Coder School contact.</span></div>
+    </div>
+
+    <div class="panel stack" id="t-heat">
+      <h3>Stick on the heat sinks</h3>
+      <p>The whole bot is the first test that keeps the Pi busy for a while, and without a case or fan it gets hot. The small heat sinks that came with your Pi kit fix that. They are harmless and the pads are sticky, so do this once the parts above have passed and the Pi is powered off.</p>
+      <ol class="steps">
+        <li><span class="hd">Shut down and unplug the power</span><p>Run <code>sudo shutdown now</code>, wait for the green light to stop, then unplug the adapter.</p></li>
+        <li><span class="hd">Peel the film off the underside of each heat sink</span></li>
+        <li><span class="hd">Press the biggest one onto the large square processor chip</span><p>It is the one with the silver metal top. Hold it down for a few seconds. Once the pad touches the chip, don't slide it around.</p></li>
+        <li><span class="hd">Press the next one onto the flat black rectangle beside it</span><p>That is the memory chip. If your kit has a third heat sink, it goes on the small black square near the USB and Ethernet ports. Do not cover the silver Wi-Fi shield near the GPIO pins.</p></li>
+        <li><span class="hd">Plug the power back in and wait for the Pi to start</span></li>
+      </ol>
+      <div class="expect"><b>Check</b><span>After the bot has run for a few minutes, <code>vcgencmd measure_temp</code> should read under 70&deg;C and <code>vcgencmd get_throttled</code> should print <code>throttled=0x0</code>.</span></div>
+    </div>
+
+    <div class="panel stack" id="t-run">
+      <h3>The whole bot</h3>
+      <div class="code"><pre>.venv/bin/pidemo</pre><button type="button">Copy</button></div>
+      <ol class="steps">
+        <li><span class="hd">A QR code appears on the screen</span><p>This is the pairing code. It means the bot reached The Coder School's server.</p></li>
+        <li><span class="hd">A manager scans it with a phone</span><p>Sign in to Pike13, paste the Google API key, and tap Pair. The screen then switches to the camera view.</p></li>
+        <li><span class="hd">Hold a student's Pike13 QR code up to the camera</span><p>The bot greets the student by first name with their next class, and the head turns to follow them.</p></li>
+        <li><span class="hd">Ask it a question out loud</span><p>You should hear a spoken answer a few seconds later.</p></li>
+      </ol>
+      <div class="note"><strong>Privacy:</strong> the bot only receives a student's first name and next class. It never stores your Pike13 login. A manager can disconnect the bot or change the Google key at any time from the same setup page.</div>
+    </div>
+
+    <div class="panel stack" id="t-track">
+      <h3>Tune the head tracking</h3>
+      <p>The defaults work, but this setup was the smoothest in testing with an SG90. Open the settings file and set these two lines (add them if they are missing):</p>
+      <div class="code"><pre>nano .env</pre><button type="button">Copy</button></div>
+      <div class="code"><pre>SERVO_SPEED=200
+TRACK_MODE=predictive</pre><button type="button">Copy</button></div>
+      <p>Save with Ctrl+O, Enter, then Ctrl+X. The bot reads this file itself every time it starts, so there is nothing to run after editing. Stop the autostart service while you test (<code>sudo systemctl stop pidemo</code>), then watch the live log:</p>
+      <div class="code"><pre>DEBUG=1 .venv/bin/pidemo</pre><button type="button">Copy</button></div>
+      <div class="expect"><b>Expect</b><span>As you walk in front of the camera the head follows you smoothly. The log shows <code>[track] ... face checks/s</code> at about 10 or more, and <code>direction flipped 0x</code> on each move line. If you step out of view for 3 seconds the head swings back to the middle.</span></div>
+      <div class="expect bad"><b>If not</b><span>Head turns away from you: set <code>TRACK_INVERT=1</code>. It buzzes or overshoots: set <code>TRACK_GAIN=0.4</code>. It feels slow: <code>TRACK_GAIN=0.6</code>. It loses you at the edges or when you stand far back: set <code>PREVIEW_FPS=5</code> and stay within about 2 metres, with light on your face. Any change goes in <code>.env</code> as a new line, then restart the bot.</span></div>
+      <p><b style="color:var(--ink)">How far it turns.</b> The SG90 only turns about 180 degrees, so the bot keeps the head between 20 and 160 degrees (90 is straight ahead). If you stand further out than that, the screen shows an amber "I can't turn any further!" banner. To check your mount allows a wider turn, run <code>.venv/bin/python scripts/servo_test.py range</code> and watch the horn: widen <code>TRACK_MIN_ANGLE</code> and <code>TRACK_MAX_ANGLE</code> in <code>.env</code> only if nothing hits a stop.</p>
+      <p>Other settings, the measuring tools (<code>scripts/track_diag.py</code>) and troubleshooting are listed in <code>docs/HARDWARE.md</code> in the PiDemo folder.</p>
+      <div class="note"><strong>Orange outline on the camera view?</strong> That is the bot noticing something QR-like it cannot read, such as a pattern in the background. It turns green when a code is read properly. It is harmless.</div>
+    </div>
+
+    <div class="panel stack" id="t-auto">
+      <h3>Start automatically</h3>
+      <div class="code"><pre>sudo cp scripts/pidemo.service /etc/systemd/system/
+sudo systemctl enable --now pidemo
+sudo reboot</pre><button type="button">Copy</button></div>
+      <div class="expect"><b>Expect</b><span>After the reboot, the bot comes up on its own and shows the camera view within about a minute.</span></div>
+      <div class="expect bad"><b>If not</b><span>Run <code>journalctl -u pidemo -n 50</code> to see what it reported. If you did not use the user <code>pi</code>, edit the paths inside the service file first.</span></div>
+    </div>
+    <div class="note"><strong>All tests passing?</strong> Mount the Pi inside the bot's body on small standoffs, with the wires running to the screen and servo, and leave airflow around it. Power off first, and check the camera ribbon and every jumper are still seated afterward.</div>
+
+    <div class="panel stack" id="t-ison">
+      <h3>Leave it on, even when you're closed</h3>
+      <p>We recommend leaving the bot powered all the time. You don't need to switch it off at night.</p>
+      <ul class="plain">
+        <li><b>It's cheap.</b> A Pi idling uses about 3 to 6 watts, a few dollars of electricity a year.</li>
+        <li><b>It stays set up.</b> The pairing and the Google key are saved on the SD card, and the bot starts itself when it gets power, so there's nothing to redo in the morning.</li>
+        <li><b>It keeps itself healthy.</b> It keeps checking in with The Coder School's server and checking its Google key, so the setup page stays up to date.</li>
+        <li><b>Cutting the power is the real risk.</b> Pulling the plug or flipping a switch on a running Pi can corrupt the SD card. It may work for months, then one day it won't start.</li>
+      </ul>
+      <p>If you do want it off, shut it down first, wait for the green light to stop blinking, and only then remove the power:</p>
+      <div class="code"><pre>sudo shutdown now</pre><button type="button">Copy</button></div>
+      <div class="expect"><b>Expect</b><span>The green light flickers, then stops. The Pi starts again by itself when power is plugged back in.</span></div>
+    </div>
+  </div>
+</section>
+
+<section id="expand">
+  <div class="sec-head">
+    <div class="eyebrow">Step 7</div>
+    <h2>Go further</h2>
+    <p>Once the bot works, the code is yours to change. These are starting points, roughly from easiest to biggest. None of them are required.</p>
+  </div>
+  <div class="ideas">
+    <div class="idea wide">
+      <div class="tag">Edit the code with AI</div>
+      <h3>Use an AI coding assistant on the Pi</h3>
+      <p>Describe a change in plain English and let the assistant edit the bot's code, run the tests and explain what it did. There are two ways to set this up.</p>
+      <p><b style="color:var(--ink)">From your own computer (easiest).</b> Install Visual Studio Code with the Remote - SSH extension, connect to <code>pi@raspberrypi.local</code>, and open the <code>PiDemo</code> folder. GitHub Copilot or Claude then runs in your editor while the files stay on the Pi, so the Pi does the minimum work.</p>
+      <p><b style="color:var(--ink)">On the Pi itself.</b> Install Claude Code or VS Code directly on the Pi's 64-bit OS, then open a terminal in <code>PiDemo</code> and run it there. Ask it things like "make the greeting friendlier" or "explain how face tracking works". A 4GB Pi can do this, though large projects will feel slow.</p>
+      <p>Whichever you pick, change the bot on a copy first (<code>git checkout -b my-changes</code>) so you can always return to the version that worked.</p>
+    </div>
+    <div class="idea">
+      <div class="tag">Personality</div>
+      <h3>Rename it and give it a voice</h3>
+      <p>Set <code>BOT_NAME</code> and <code>BOT_PLACE</code> in the <code>.env</code> file so it introduces itself with your school's name and city. Then edit the instructions it gives Gemini to change how it talks.</p>
+    </div>
+    <div class="idea">
+      <div class="tag">Knowledge</div>
+      <h3>Teach it about your school</h3>
+      <p>Add your class lineup, hours, prices and summer camps to the bot's instructions so it can answer the questions parents actually ask at the front desk.</p>
+    </div>
+    <div class="idea">
+      <div class="tag">Hardware</div>
+      <h3>Add tilt, lights or a button</h3>
+      <p>A second servo lets the head nod. A ring of LEDs can glow when it is listening. A push button on the desk can start a conversation for visitors who do not have a QR code.</p>
+    </div>
+    <div class="idea">
+      <div class="tag">Voice</div>
+      <h3>Change the speaking voice</h3>
+      <p>The bot already speaks with the natural-sounding Piper voice that the installer downloads. Set <code>PIPER_VOICE=</code> (blank) in <code>.env</code> to switch to the robotic espeak-ng voice, or point it at a different Piper voice file. If people must stand close to be heard, raise <code>MIC_GAIN</code> (for example 3).</p>
+    </div>
+    <div class="idea">
+      <div class="tag">Software</div>
+      <h3>Run your own lesson on it</h3>
+      <p>The bot is a real project students can read. A class could trace how a QR scan becomes a greeting, then change one step themselves.</p>
+    </div>
+    <div class="idea">
+      <div class="tag">Enclosure</div>
+      <h3>Print a proper body</h3>
+      <p>Replace the cardboard with a 3D-printed housing that hides the wiring, holds the servo firmly and protects the screen.</p>
+    </div>
+  </div>
+</section>
+
+</main>
+
+<footer>
+  <div class="wrap">Coder Bot Build Guide · Draft v0.2 · The servo, camera and face-tracking steps have been run on a real Pi. The speaker, microphone and chat steps have not yet been run on a finished kit.</div>
+</footer>
+
+<script>
+(function(){
+  var KIT=[
+    ["Raspberry Pi 4 (4GB)","1","The computer. Everything runs on it."],
+    ["microSD card","1","Holds the operating system and the bot software."],
+    ["5V power supply for the Pi","1","USB-C. Powers the Pi only."],
+    ["Arducam 5MP camera (OV5647)","1","Reads QR codes and finds faces. Connects with a flat ribbon."],
+    ["Waveshare 2\" LCD (ST7789, 240x320)","1","Shows the pairing code, camera view and greetings."],
+    ["NUROUM A05U USB speakerphone","1","Microphone and speaker in one."],
+    ["SG90 servo","1","Turns the head. Comes with horns and a screw."],
+    ["Dupont jumper wires","11+","Eight for the screen, three for the servo, plus one extra ground."],
+    ["Second 5V adapter","1","Powers the servo separately from the Pi."]
+  ];
+  var YOU=[
+    ["Computer with an SD card reader","","To write the operating system to the card."],
+    ["Wi-Fi name and password","","Or an Ethernet cable to the router."],
+    ["Pike13 manager login for your location","","Used once, when pairing the bot."],
+    ["Google API key with billing enabled","","Pays for the bot's answers. Set a budget cap."],
+    ["Cardboard or 3D-printed head","","Holds the camera on the servo horn."],
+    ["Standoffs or a small mount for the Pi","","The Pi sits inside the bot's body. The case from the Pi kit is not used."],
+    ["Way to reach the servo's wires and the second adapter","","A cut-open USB cable or a small power breakout board."]
+  ];
+  var TESTS=[
+    ["Camera sees pictures","t-camera"],
+    ["Speaker and microphone work","t-audio"],
+    ["Screen lights up","t-lcd"],
+    ["Servo moves both ways","t-servo"],
+    ["Bot pairs and greets a student","t-run"],
+    ["Head follows you smoothly","t-track"],
+    ["Bot starts by itself after a reboot","t-auto"]
+  ];
+  var store={};
+  try{store=JSON.parse(localStorage.getItem("coderbot-guide")||"{}")}catch(e){}
+  function save(){try{localStorage.setItem("coderbot-guide",JSON.stringify(store))}catch(e){}}
+
+  function build(ul,items,prefix,link){
+    items.forEach(function(it,i){
+      var id=prefix+i,li=document.createElement("li"),lab=document.createElement("label");
+      var cb=document.createElement("input");cb.type="checkbox";cb.id=id;cb.checked=!!store[id];
+      cb.addEventListener("change",function(){store[id]=cb.checked;save();progress()});
+      var t=document.createElement("span");t.className="t";t.textContent=it[0];
+      if(!link&&it[1]){var q=document.createElement("span");q.className="qty";q.textContent="× "+it[1];t.appendChild(q)}
+      lab.appendChild(cb);lab.appendChild(t);
+      if(!link&&it[2]){var d=document.createElement("span");d.className="d";d.textContent=it[2];lab.appendChild(d)}
+      if(link){var d2=document.createElement("span");d2.className="d";var a=document.createElement("a");a.href="#"+it[1];a.textContent="Show instructions";d2.appendChild(a);lab.appendChild(d2)}
+      li.appendChild(lab);ul.appendChild(li);
+    });
+  }
+  build(document.getElementById("inv-kit"),KIT,"k");
+  build(document.getElementById("inv-you"),YOU,"y");
+  build(document.getElementById("tests"),TESTS,"t",true);
+
+  function progress(){
+    [["inv","#inv-kit input, #inv-you input"],["test","#tests input"]].forEach(function(p){
+      var all=document.querySelectorAll(p[1]),done=0;
+      all.forEach(function(c){if(c.checked)done++});
+      document.getElementById(p[0]+"-count").textContent=done+" / "+all.length;
+      document.getElementById(p[0]+"-bar").style.width=(all.length?done/all.length*100:0)+"%";
+    });
+  }
+  progress();
+
+  // Copy buttons
+  document.querySelectorAll(".code").forEach(function(box){
+    var btn=box.querySelector("button"),pre=box.querySelector("pre");
+    btn.addEventListener("click",function(){
+      var text=pre.innerText;
+      function ok(){btn.textContent="Copied";setTimeout(function(){btn.textContent="Copy"},1400)}
+      function fallback(){
+        var r=document.createRange();r.selectNodeContents(pre);
+        var s=window.getSelection();s.removeAllRanges();s.addRange(r);
+        btn.textContent="Selected";setTimeout(function(){btn.textContent="Copy"},1400);
+      }
+      if(navigator.clipboard&&navigator.clipboard.writeText){
+        navigator.clipboard.writeText(text).then(ok,fallback);
+      }else fallback();
+    });
+  });
+
+  // 40-pin header map
+  var N={1:"3V3",2:"5V",3:"GPIO2",4:"5V",5:"GPIO3",6:"GND",7:"GPIO4",8:"GPIO14",9:"GND",10:"GPIO15",
+    11:"GPIO17",12:"GPIO18",13:"GPIO27",14:"GND",15:"GPIO22",16:"GPIO23",17:"3V3",18:"GPIO24",19:"GPIO10",
+    20:"GND",21:"GPIO9",22:"GPIO25",23:"GPIO11",24:"GPIO8",25:"GND",26:"GPIO7",27:"ID_SD",28:"ID_SC",
+    29:"GPIO5",30:"GND",31:"GPIO6",32:"GPIO12",33:"GPIO13",34:"GND",35:"GPIO19",36:"GPIO16",37:"GPIO26",
+    38:"GPIO20",39:"GND",40:"GPIO21"};
+  var USED={1:["LCD VCC","pwr"],6:["LCD GND","gnd"],9:["servo GND","gnd"],32:["servo signal","io"],
+    12:["LCD BL","io"],13:["LCD RST","io"],19:["LCD DIN","spi"],22:["LCD DC","io"],23:["LCD CLK","spi"],24:["LCD CS","spi"]};
+  var COL={pwr:"var(--pin-pwr)",gnd:"var(--pin-gnd)",spi:"var(--pin-spi)",io:"var(--pin-io)"};
+  var W=400,rowH=22,top=28,xl=176,xr=224,h=top+20*rowH+8,out=[];
+  out.push('<rect class="board" x="'+(xl-26)+'" y="'+(top-16)+'" width="'+(xr-xl+52)+'" height="'+(20*rowH+10)+'" rx="6"/>');
+  out.push('<text x="'+((xl+xr)/2)+'" y="14" text-anchor="middle">SD card end</text>');
+  for(var p=1;p<=40;p++){
+    var odd=p%2===1,row=Math.floor((p-1)/2),y=top+row*rowH,x=odd?xl:xr,u=USED[p];
+    var fill=u?COL[u[1]]:"var(--pin-off)";
+    out.push(p===1?'<rect x="'+(x-6)+'" y="'+(y-6)+'" width="12" height="12" fill="'+fill+'"/>':'<circle cx="'+x+'" cy="'+y+'" r="6" fill="'+fill+'"/>');
+    var label=u?(odd?(u[0]+" · "+N[p]):(N[p]+" · "+u[0])):N[p];
+    var tx=odd?x-16:x+16,anchor=odd?"end":"start";
+    out.push('<text'+(u?' class="u"':'')+' x="'+tx+'" y="'+(y+3.5)+'" text-anchor="'+anchor+'">'+label+'</text>');
+    if(u){out.push('<text x="'+(odd?x+0:x+0)+'" y="'+(y+3)+'" text-anchor="middle" style="fill:var(--bg);font-size:7px;font-weight:500">'+p+'</text>');}
+  }
+  var svg=document.getElementById("pinmap");
+  svg.setAttribute("viewBox","0 0 "+W+" "+h);
+  svg.innerHTML=out.join("");
+})();
+</script>

@@ -1,10 +1,10 @@
 [Unit]
 Description=PiDemo front-desk bot
-After=network-online.target pigpiod.service
+After=network-online.target
 
 [Service]
-WorkingDirectory=/home/pi/PiDemoCode
-ExecStart=/home/pi/PiDemoCode/.venv/bin/pidemo
+WorkingDirectory=/home/pi/PiDemo
+ExecStart=/home/pi/PiDemo/.venv/bin/pidemo
 Restart=always
 User=pi
 

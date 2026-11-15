@@ -1,14 +1,17 @@
 """Main loop: IDLE (scan QR) -> ACTIVE (track face, converse) -> IDLE."""
 import threading
 import time
+from typing import Optional
 
 import cv2
 
 from .config import Config
-from .llm import Chat
-from .pike13 import Pike13Client, Pike13Error, parse_person_id
+from .llm import Chat, LLMKeyError, check_key
+from .pike13 import parse_guid
 from .qr import QRScanner
-from .tracker import FaceFinder, PanController
+from .server import NeedsPairing, ServerClient, ServerError
+from .state import DeviceState
+from .tracker import FaceFinder, FaceFollower, PanController, PredictivePanController
 
 
 class Camera:
@@ -19,7 +22,7 @@ class Camera:
                 from picamera2 import Picamera2
                 self.pc2 = Picamera2()
                 self.pc2.configure(self.pc2.create_preview_configuration(
-                    main={"size": (640, 480), "format": "BGR888"}))
+                    main={"size": (640, 480), "format": "BGR888"}, queue=False))  # latest frame, not an old queued one
                 self.pc2.start()
                 return
             except ImportError:
@@ -33,75 +36,288 @@ class Camera:
         return f if ok else None
 
 
+KEY_MSG = ("I can't answer questions right now. "
+           "Please ask a Code Coach to check my Google key in the setup page.")
+
+
+def place_from_code(code: str) -> str:
+    """Pike13 location code (e.g. 'paloalto') -> a hint for the model. BOT_PLACE overrides this."""
+    return f"the area with location code '{code}'" if code else ""
+
+
 def build_io(cfg: Config):
     if cfg.dev_mode:
         from .display import NullDisplay
         from .servo import NullServo
         from .speech import ConsoleListener, ConsoleSpeaker
-        return NullDisplay(), NullServo(), ConsoleSpeaker(), ConsoleListener()
+        return NullDisplay(cfg.preview_path), NullServo(), ConsoleSpeaker(), ConsoleListener()
     from .display import LcdDisplay
     from .servo import Servo
     from .speech import Listener, Speaker
-    return LcdDisplay(), Servo(cfg.servo_gpio), Speaker(), Listener()
+    return LcdDisplay(), Servo(cfg.servo_gpio, speed=cfg.servo_speed), Speaker(cfg.piper_voice, cfg.audio_output), Listener(gain=cfg.mic_gain, device=cfg.audio_input)
+
+
+def pairing_loop(server: ServerClient, display, bot_name: str, sleep=time.sleep) -> dict:
+    """Show a QR until a manager pairs this bot on their phone. Returns the 'paired' poll result."""
+    while True:
+        try:
+            server.ensure_registered()
+            r = server.poll()
+        except NeedsPairing:
+            continue  # state was cleared; re-register on the next loop
+        except ServerError as e:
+            print("server:", e)
+            display.show("No connection", "Check Wi-Fi / internet")
+            sleep(5)
+            continue
+        status = r["status"]
+        if status == "paired":
+            return r
+        if status == "revoked":
+            display.show("Disconnected", "Ask your manager")
+            sleep(10)
+            server.state.clear()  # fall back to a fresh registration
+            continue
+        code = r["pair_code"]
+        display.show_qr(r["pair_url"], f"Manager: scan to set up  {code[:4]}-{code[4:]}")
+        sleep(3)
+
+
+class KeyReporter:
+    """Checks the Google key with Google and tells the server only the result, never the key: at startup,
+    whenever the key changes, then about once a day. Runs in a background thread so the camera never waits."""
+
+    def __init__(self, server: ServerClient, check=check_key, interval: float = 86400.0, clock=time.time):
+        self.server, self.check, self.interval, self.clock = server, check, interval, clock
+        self.checked_key, self.last = None, 0.0
+        self._busy = threading.Lock()
+
+    def due(self) -> bool:
+        key = self.server.state.google_key
+        return bool(key) and (key != self.checked_key or self.clock() - self.last >= self.interval)
+
+    def report(self, status: str) -> None:
+        self.last = self.clock()
+        try:
+            self.server.poll(key_status=status)
+        except (NeedsPairing, ServerError) as e:
+            print("key report:", e)
+
+    def run(self) -> Optional[str]:
+        key = self.server.state.google_key
+        if not key:
+            return None
+        status = self.check(key)
+        self.checked_key = key
+        self.report(status)
+        return status
+
+    def maybe_start(self, background: bool = True) -> bool:
+        if not self.due() or not self._busy.acquire(blocking=False):
+            return False
+
+        def go():
+            try:
+                self.run()
+            finally:
+                self._busy.release()
+        if background:
+            threading.Thread(target=go, daemon=True).start()
+        else:
+            go()
+        return True
+
+
+def manage_screen(server: ServerClient, display, setup_url: str, seconds: float = 8.0,
+                  sleep=time.sleep) -> bool:
+    """Boot hint for a bot that is already paired: show a QR to the setup page for a few seconds so a
+    manager can change the Google key or location without typing the URL. A bot that is not paired
+    skips this; its pairing QR (pairing_loop) stays up until someone scans it. Returns True if shown."""
+    if seconds <= 0 or not (server.state.device_id and server.state.secret):
+        return False
+    try:
+        if server.poll().get("status") != "paired":
+            return False
+    except (NeedsPairing, ServerError):
+        return False  # offline or forgotten: nothing to manage yet
+    loc = getattr(server.state, "location", "")
+    name = getattr(server.state, "location_name", "") or loc
+    if loc:  # the page then says so if the manager is signed in to a different location
+        from urllib.parse import quote
+        setup_url += "?loc=" + quote(loc)
+    display.show_qr(setup_url, (f"Set up for {name}. Manager?" if loc else "Already set up. Manager?")
+                    + "\nScan to change the key or location")
+    sleep(seconds)
+    return True
 
 
 def main():
     cfg = Config.from_env()
     display, servo, speaker, listener = build_io(cfg)
-    cam, qr, faces, pan = Camera(cfg.dev_mode, cfg.camera_index), QRScanner(), FaceFinder(), PanController()
-    pike = Pike13Client(cfg.pike13_subdomain, cfg.pike13_token)
+    cam, qr, faces = Camera(cfg.dev_mode, cfg.camera_index), QRScanner(), FaceFinder()
+    predictive = cfg.track_mode == "predictive"
+    if predictive and cfg.servo_speed < 150:
+        print(f"[track] TRACK_MODE=predictive works best with SERVO_SPEED=200 or more (it is {cfg.servo_speed:.0f})")
+    pan = (PredictivePanController(lag=cfg.track_lag, follow=cfg.track_gain, invert=cfg.track_invert,
+                                   camera_on_head=cfg.camera_on_head, fov=cfg.track_fov,
+                                   min_angle=cfg.track_min_angle, max_angle=cfg.track_max_angle) if predictive else
+           PanController(invert=cfg.track_invert, camera_on_head=cfg.camera_on_head, fov=cfg.track_fov,
+                         click=cfg.track_step, max_click=cfg.track_max_step, latency=cfg.track_wait,
+                         min_angle=cfg.track_min_angle, max_angle=cfg.track_max_angle))
+    follower = FaceFollower(faces, pan, servo, debug=cfg.debug)
+    if cfg.track_threaded:
+        follower.start()
+    state = DeviceState.load(cfg.state_path)
+    server = ServerClient(cfg.server_url, state)
 
-    chat, last_face = None, 0.0
+    def place() -> str:
+        return state.location_name or state.location
+
+    def where() -> str:
+        return f"Location: {place()}" if place() else ""
+
+    def idle_screen():
+        display.show(f"Hi, I'm {cfg.bot_name}!", "Show your QR code", footer=where())
+
+    def ready():
+        pairing_loop(server, display, cfg.bot_name)
+        idle_screen()
+
+    reporter = KeyReporter(server)
+    manage_screen(server, display, cfg.server_url + "/setup.php", cfg.setup_qr_seconds)
+    ready()
+    reporter.maybe_start()
+    chat, last_face, last_payload = None, 0.0, None
+    last_poll, last_preview, frame_n, face_box = time.time(), 0.0, 0, None
     stop_talk = threading.Event()
+    banner, greeting = [], []  # text over the camera picture while talking to a student
 
-    def conversation(c: Chat):
-        while not stop_talk.is_set():
+    def limit_msg() -> str:
+        return "I can't turn any further!" if pan.limit_hit else ""
+
+    def set_banner(*lines):
+        banner[:] = [l for l in lines if l]
+        if not cfg.preview and banner:  # no camera picture: use the plain screen
+            display.show(banner[0], " ".join(banner[1:]))
+
+    def status(text):
+        set_banner(*greeting, text)
+
+    def conversation(c: Chat, intro: str, can_answer: bool):
+        speaker.say(intro)
+        while can_answer and not stop_talk.is_set():
+            status("Ask me anything!")
             q = listener.listen()
             if not q or stop_talk.is_set():
                 continue
-            display.show("Thinking...")
+            status("Thinking...")
             try:
                 speaker.say(c.ask(q))
+            except LLMKeyError as e:
+                print("LLM key problem:", e)
+                reporter.report("rejected")  # so the setup page can tell the manager
+                status("Brain not working. Ask your manager")
+                speaker.say(KEY_MSG)
+                stop_talk.set()  # no point listening again until the next student
+                return
             except Exception as e:  # network/API hiccup must not kill the demo
                 print("LLM error:", e)
                 speaker.say("Hmm, my brain is having trouble. Ask me again!")
-            display.show("Ask me anything!")
 
-    display.show(f"Hi, I'm {cfg.bot_name}!", "Show your QR code")
     while True:
         frame = cam.read()
         if frame is None:
             time.sleep(0.05)
             continue
+        if chat is None and time.time() - last_poll > cfg.poll_seconds:
+            # idle: check in with the server so a new Google key, a revoke or an expired login is noticed
+            last_poll = time.time()
+            try:
+                if server.poll().get("status") != "paired":
+                    ready()
+                    continue
+            except NeedsPairing:
+                ready()
+                continue
+            except ServerError as e:
+                print("poll:", e)
+            reporter.maybe_start()
+        frame_n += 1
+        if cfg.track_threaded or chat is not None or frame_n % 2 == 0:  # old single loop, idle: every other frame
+            follower.submit(frame)
+        face_box = follower.face_box
+        last_face = max(last_face, follower.last_face)
+        if time.time() - last_face > cfg.recenter_seconds:
+            # lost them (maybe out past the end of the turn): look straight ahead again
+            if follower.recenter() and cfg.debug:
+                print("[track] no face -> head back to centre")
+        if chat is None and time.time() - last_face > cfg.lost_face_seconds:
+            follower.recenter(force=True)  # nobody there: look straight ahead
+            face_box = None
         if chat is None:
             payload = qr.scan(frame)
-            pid = parse_person_id(payload) if payload else None
-            if pid:
+            barcode = parse_guid(payload) if payload else None
+            if cfg.preview and time.time() - last_preview >= 1.0 / cfg.preview_fps:
+                last_preview = time.time()
+                display.show_frame(frame, (f"{place()}\n" if place() else "") + "Scan the student QR code",
+                                   qr.last_points, bool(barcode), face_box, alert=limit_msg())
+            if cfg.debug and payload != last_payload:  # print each new scan once, not every frame
+                last_payload = payload
+                if payload:
+                    print(f"[debug] QR decoded: {payload!r}")
+                    print(f"[debug] UUID found: {barcode}" if barcode
+                          else "[debug] no Pike13-style UUID in that QR -> ignoring")
+            if barcode:
                 try:
-                    student = pike.get_student(pid)
-                except Pike13Error as e:
-                    print("Pike13 error:", e)
-                    display.show("Oops", "Ask a teacher for help")
-                    time.sleep(3)
-                    display.show(f"Hi, I'm {cfg.bot_name}!", "Show your QR code")
+                    student = server.lookup(barcode)
+                except NeedsPairing:
+                    ready()
                     continue
-                chat, last_face = Chat(cfg.anthropic_key, cfg.llm_model, cfg.bot_name, student), time.time()
+                except ServerError as e:
+                    print("server:", e)
+                    display.show("Oops", "Try again in a moment")
+                    time.sleep(3)
+                    idle_screen()
+                    continue
+                if cfg.debug:
+                    print(f"[debug] server answer: {server.last_lookup}")
+                if student is None:
+                    if cfg.debug and "debug" not in server.last_lookup:
+                        print("[debug] for Pike13 details add 'debug' => true to the server's pidemo_config.php")
+                    display.show("Hmm", "I don't know that code")
+                    time.sleep(3)
+                    idle_screen()
+                    continue
+                key = state.google_key or cfg.google_key
+                chat, last_face = Chat(key, cfg.llm_model, cfg.bot_name, student,
+                            place=cfg.place or place_from_code(state.location)), time.time()
                 stop_talk.clear()
                 greet = f"Hi {student.first_name}!" + (
-                    f" Your next class is {student.next_session}." if student.next_session else "")
-                display.show(f"Hi {student.first_name}!", student.next_session or "")
-                speaker.say(greet + " Ask me anything!")
-                threading.Thread(target=conversation, args=(chat,), daemon=True).start()
+                    f" Your next class is {student.next_session}." if student.next_session
+                    else " You don't have any classes coming up." if student.no_upcoming else "")
+                greeting[:] = [f"Hi {student.first_name}!",
+                               student.next_session or ("No upcoming classes" if student.no_upcoming else "")]
+                if key:
+                    status("Ask me anything!")
+                    intro = greet + " Ask me anything!"
+                else:  # optional key: still greet, but say plainly that questions are off
+                    print("No Google API key set; questions disabled")
+                    status("Questions need a key")
+                    intro = (greet + " I can't answer questions yet. "
+                             "Please ask a Code Coach to add my Google key in the setup page.")
+                    stop_talk.set()
+                threading.Thread(target=conversation, args=(chat, intro, bool(key)), daemon=True).start()
         else:
-            face = faces.largest_face(frame)
-            if face:
-                last_face = time.time()
-            servo.set(pan.update(face, frame.shape[1]))
+            if cfg.preview and time.time() - last_preview >= 1.0 / cfg.preview_fps:
+                last_preview = time.time()
+                display.show_frame(frame, "\n".join(banner), None, False, face_box, alert=limit_msg())
             if time.time() - last_face > cfg.lost_face_seconds:
                 stop_talk.set()
                 chat = None
-                servo.set(90); pan.angle = 90
-                display.show(f"Hi, I'm {cfg.bot_name}!", "Show your QR code")
+                face_box = None
+                follower.recenter(force=True)
+                if not cfg.preview:
+                    idle_screen()
 
 
 if __name__ == "__main__":

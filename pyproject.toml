@@ -6,15 +6,17 @@ requires-python = ">=3.9"
 dependencies = [
   "requests>=2.31",
   "numpy",
-  "opencv-python-headless>=4.8",
-  "anthropic>=0.40",
+  "opencv-python-headless>=4.9,<5",
+  "google-genai",
+  "qrcode",
+  "Pillow",
   "python-dotenv>=1.0",
 ]
 
 [project.optional-dependencies]
 pi = [
-  "gpiozero", "pigpio", "luma.lcd", "Pillow",
-  "sounddevice", "vosk",
+  "gpiozero", "rpi-hardware-pwm", "luma.lcd",
+  "sounddevice", "vosk", "piper-tts",
 ]
 dev = ["pytest"]
 
