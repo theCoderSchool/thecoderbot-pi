@@ -45,3 +45,73 @@ def save_atomic(img, path: str) -> None:
     tmp = path + ".tmp.png"
     img.save(tmp)
     os.replace(tmp, path)
+
+
+EYE_BG, EYE_WHITE, EYE_PUPIL, NOSE, MOUTH = (10, 20, 50), (245, 250, 255), (20, 30, 70), (255, 150, 90), (255, 120, 140)
+MOODS = ("listening", "thinking", "speaking", "idle")
+
+
+def blink_amount(t: float) -> float:
+    """How closed the eyelids are at time t (0 = open, 1 = shut): a quick blink every ~4 seconds,
+    and a second one soon after now and then so it doesn't look mechanical."""
+    for period, offset in ((4.3, 0.0), (11.0, 0.35)):
+        phase = (t + offset) % period
+        if phase < 0.16:
+            return 1.0 - abs(phase - 0.08) / 0.08  # 0 -> 1 -> 0 over 0.16 s
+    return 0.0
+
+
+def render_eyes(size: Tuple[int, int], title: str, mood: str = "listening", t: float = 0.0, subtitle: str = ""):
+    """Cartoon face for while the bot talks with a student: a title at the top, two big eyes and a nose.
+    mood: listening (wide eyes, pupils drift), thinking (pupils up and to the side, dots), speaking
+    (a small mouth that moves), idle (calm). `t` is the clock in seconds (drives blinks and movement)."""
+    import math
+    from PIL import Image, ImageDraw
+    from .fonts import ellipsize, get_font, wrap_text
+    w, h = size
+    img = Image.new("RGB", (w, h), EYE_BG)
+    d = ImageDraw.Draw(img)
+    font = get_font(26)
+    lines = wrap_text(title, lambda s: d.textlength(s, font=font), w - 24)
+    if len(lines) > 2:  # two lines at most: fold the rest into the second and cut it with an ellipsis
+        lines = [lines[0], " ".join(lines[1:])]
+    if len(lines) == 2:
+        lines[1] = ellipsize(lines[1], lambda s: d.textlength(s, font=font), w - 24)
+    for i, line in enumerate(lines):
+        d.text((w / 2, 10 + 32 * i), line, font=font, fill="white", anchor="mt")
+
+    r = int(min(w, h) * 0.215)  # eye radius
+    cy = int(h * 0.57)
+    ex = (int(w * 0.3), int(w * 0.7))
+    lid = blink_amount(t)
+    squint = 0.18 if mood == "speaking" else 0.0
+    ry = max(2, int(r * (1 - max(lid, squint))))
+    # where the pupils look
+    if mood == "thinking":
+        px, py = r * 0.35, -r * 0.45
+    elif mood == "idle":
+        px, py = 0.0, 0.0
+    else:
+        px, py = math.sin(t * 0.9) * r * 0.22, math.sin(t * 0.55 + 1) * r * 0.1
+    for x in ex:
+        d.ellipse([x - r, cy - ry, x + r, cy + ry], fill=EYE_WHITE)
+        if lid < 0.6:
+            pr = int(r * 0.48)
+            ox, oy = px, py * (ry / r)
+            d.ellipse([x + ox - pr, cy + oy - pr, x + ox + pr, cy + oy + pr], fill=EYE_PUPIL)
+            d.ellipse([x + ox - pr * 0.45, cy + oy - pr * 0.6, x + ox + pr * 0.05, cy + oy - pr * 0.1], fill=EYE_WHITE)
+    ny = cy + int(r * 0.95)
+    d.ellipse([w / 2 - 15, ny - 11, w / 2 + 15, ny + 11], fill=NOSE)
+    if mood == "speaking":
+        open_ = 4 + 10 * abs(math.sin(t * 9))
+        my = ny + 30
+        d.ellipse([w / 2 - 22, my - open_ / 2, w / 2 + 22, my + open_ / 2], fill=MOUTH)
+    elif mood == "thinking":
+        dots = 1 + int(t * 2) % 3
+        for i in range(dots):
+            d.ellipse([w / 2 - 22 + 22 * i, ny + 26, w / 2 - 12 + 22 * i, ny + 36], fill=(160, 220, 255))
+    if subtitle:
+        sf = get_font(16)
+        d.text((w / 2, h - 6), ellipsize(subtitle, lambda s: d.textlength(s, font=sf), w - 16),
+               font=sf, fill=(160, 220, 255), anchor="ms")
+    return img

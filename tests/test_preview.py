@@ -72,3 +72,18 @@ def test_face_square_is_mirrored_and_message_is_optional():
     assert tuple(px[150, 319 - 1]) == FACE or tuple(px[150, 318]) == FACE or any(tuple(p) == FACE for p in px[150, 270:])
     assert not any(tuple(p) == FACE for p in px[150, :150])   # nothing drawn on the left after mirroring
     assert (px[-3, 2] == 0).all()                              # (no strip when message is empty: just the black frame)
+
+
+def test_eyes_screen_moods_blink_and_title():
+    from pidemo.preview import blink_amount, render_eyes
+    shots = {m: np.array(render_eyes((320, 240), "Hi Ada, ask me anything!", m, 1.0)) for m in
+             ("listening", "thinking", "speaking", "idle")}
+    assert all(s.shape == (240, 320, 3) for s in shots.values())
+    assert len({s.tobytes() for s in shots.values()}) == 4        # each mood looks different
+    assert (shots["listening"][5:40] > 200).any()                 # title text is drawn at the top
+    assert blink_amount(0.08) == 1.0 and blink_amount(1.0) == 0.0  # mid-blink shut, otherwise open
+    open_eyes = np.array(render_eyes((320, 240), "Hi", "listening", 1.0))
+    shut_eyes = np.array(render_eyes((320, 240), "Hi", "listening", 0.08))
+    assert (open_eyes != shut_eyes).any()
+    long_title = render_eyes((320, 240), "Hi Bartholomew-Alexander, " * 4, "idle", 0.0, "Brain not working. Ask your manager")
+    assert long_title.size == (320, 240)                          # long text is cut, not crashed

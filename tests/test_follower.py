@@ -116,3 +116,28 @@ def test_debug_log_has_real_moves_and_the_check_rate():
         f.submit(FRAME)
     assert any("head 90 ->" in l and "face 100px" in l for l in logs)
     assert any("face checks/s" in l for l in logs)
+
+
+def test_frozen_head_still_watches_the_face_but_never_moves():
+    f, servo, pan = _follower(FakeFinder([RIGHT, RIGHT, None]))
+    f.freeze()
+    f.submit(FRAME)
+    assert f.face_box == RIGHT and f.last_face > 0   # still sees the student
+    assert servo.sets == [] and pan.angle == 90.0    # but the head holds
+    f.submit(FRAME)
+    f.submit(FRAME)
+    assert f.face_box is None and servo.sets == []   # walked away: the app can see that, head still held
+
+
+def test_frozen_ignores_recentre_unless_forced_and_unfreeze_resumes():
+    f, servo, pan = _follower(FakeFinder([RIGHT, RIGHT]))
+    f.submit(FRAME)
+    turned = pan.angle
+    assert turned != 90.0
+    f.freeze()
+    assert f.recenter() is False and servo.sets[-1] == turned   # no swing back while held
+    f.unfreeze()
+    f.submit(FRAME)                                             # follows again
+    assert servo.sets[-1] != 90
+    f.freeze()
+    assert f.recenter(force=True) is True and servo.sets[-1] == 90

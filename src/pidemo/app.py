@@ -191,40 +191,86 @@ def main():
     last_poll, last_preview, frame_n, face_box = time.time(), 0.0, 0, None
     stop_talk = threading.Event()
     banner, greeting = [], []  # text over the camera picture while talking to a student
+    # CHAT_FACE: while talking to a student the screen shows cartoon eyes and the head holds still
+    mood, notice, who = ["listening"], [""], [""]  # what the eyes are doing / a message to show instead of the greeting
+    activity, last_check = [time.time()], 0.0       # last question or answer; last face check while the head is held
 
     def limit_msg() -> str:
         return "I can't turn any further!" if pan.limit_hit else ""
 
     def set_banner(*lines):
         banner[:] = [l for l in lines if l]
-        if not cfg.preview and banner:  # no camera picture: use the plain screen
+        if not cfg.preview and banner and not cfg.chat_face:  # no camera picture: use the plain screen
             display.show(banner[0], " ".join(banner[1:]))
 
     def status(text):
         set_banner(*greeting, text)
 
+    def say(text: str):
+        mood[0] = "speaking"
+        speaker.say(text)
+        activity[0] = time.time()
+
     def conversation(c: Chat, intro: str, can_answer: bool):
-        speaker.say(intro)
+        say(intro)
         while can_answer and not stop_talk.is_set():
             status("Ask me anything!")
+            mood[0] = "listening"
             q = listener.listen()
             if not q or stop_talk.is_set():
                 continue
+            activity[0] = time.time()
             status("Thinking...")
+            mood[0] = "thinking"
             try:
-                speaker.say(c.ask(q))
+                answer = c.ask(q)
+                say(answer)
             except LLMKeyError as e:
                 print("LLM key problem:", e)
                 reporter.report("rejected")  # so the setup page can tell the manager
                 status("Brain not working. Ask your manager")
-                speaker.say(KEY_MSG)
+                notice[0] = "My brain isn't working. Ask your manager!"
+                say(KEY_MSG)
                 stop_talk.set()  # no point listening again until the next student
+                mood[0] = "idle"
                 return
             except Exception as e:  # network/API hiccup must not kill the demo
                 print("LLM error:", e)
-                speaker.say("Hmm, my brain is having trouble. Ask me again!")
+                say("Hmm, my brain is having trouble. Ask me again!")
+        mood[0] = "idle"
+
+    def chat_over() -> bool:
+        return (time.time() - last_face > cfg.lost_face_seconds
+                or time.time() - activity[0] > cfg.chat_idle_seconds)
+
+    def end_chat():
+        nonlocal chat, face_box
+        stop_talk.set()
+        chat = None
+        face_box = None
+        follower.unfreeze()
+        follower.recenter(force=True)
+        if not cfg.preview:
+            idle_screen()
 
     while True:
+        if chat is not None and cfg.chat_face:
+            # eyes mode: the camera only checks for the face a couple of times a second, the head stays put
+            now = time.time()
+            if now - last_check >= 0.5:
+                last_check = now
+                f = cam.read()
+                if f is not None:
+                    follower.submit(f)
+            last_face = max(last_face, follower.last_face)
+            if chat_over():
+                end_chat()
+                continue
+            if now - last_preview >= 1 / 12:
+                last_preview = now
+                display.show_eyes(notice[0] or f"Hi {who[0]}, ask me anything!", mood[0], now)
+            time.sleep(0.03)
+            continue
         frame = cam.read()
         if frame is None:
             time.sleep(0.05)
@@ -289,9 +335,13 @@ def main():
                     idle_screen()
                     continue
                 key = state.google_key or cfg.google_key
+                who[0], notice[0], mood[0] = student.first_name, "", "speaking"
                 chat, last_face = Chat(key, cfg.llm_model, cfg.bot_name, student,
                             place=cfg.place or place_from_code(state.location), tz=cfg.timezone), time.time()
                 stop_talk.clear()
+                activity[0], last_check = time.time(), time.time()
+                if cfg.chat_face:
+                    follower.freeze()  # hold the head; the kid and the bot now focus on each other
                 greet = f"Hi {student.first_name}!" + (
                     f" Your next class is {student.next_session}." if student.next_session
                     else " You don't have any classes coming up." if student.no_upcoming else "")
@@ -303,6 +353,7 @@ def main():
                 else:  # optional key: still greet, but say plainly that questions are off
                     print("No Google API key set; questions disabled")
                     status("Questions need a key")
+                    notice[0] = f"Hi {student.first_name}! I can't answer questions yet."
                     intro = (greet + " I can't answer questions yet. "
                              "Please ask a Code Coach to add my Google key in the setup page.")
                     stop_talk.set()
@@ -311,13 +362,8 @@ def main():
             if cfg.preview and time.time() - last_preview >= 1.0 / cfg.preview_fps:
                 last_preview = time.time()
                 display.show_frame(frame, "\n".join(banner), None, False, face_box, alert=limit_msg())
-            if time.time() - last_face > cfg.lost_face_seconds:
-                stop_talk.set()
-                chat = None
-                face_box = None
-                follower.recenter(force=True)
-                if not cfg.preview:
-                    idle_screen()
+            if chat_over():
+                end_chat()
 
 
 if __name__ == "__main__":

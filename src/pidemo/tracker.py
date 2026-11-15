@@ -219,6 +219,15 @@ class FaceFollower:
         self._frame, self._stop = None, False
         self._thread = None
         self._checks, self._rate_t = 0, clock()
+        self.frozen = False    # True: still look for the face (face_box, last_face) but never move the head
+
+    def freeze(self):
+        """Hold the head where it is (a student is talking to the bot). The face is still checked so the
+        app can tell when they walk away."""
+        self.frozen = True
+
+    def unfreeze(self):
+        self.frozen = False
 
     def start(self):
         if self._thread is None:
@@ -261,6 +270,8 @@ class FaceFollower:
             if box:
                 self.last_face = now
             self.face_box = box
+            if self.frozen:
+                return
             before = self.pan.angle
             self.servo.set(self.pan.update(box, width))
             self._checks += 1
@@ -275,8 +286,11 @@ class FaceFollower:
 
     def recenter(self, force: bool = False) -> bool:
         """Nobody there: forget the face being followed and, if the head is off centre (or `force`),
-        send it back to the middle. Returns True if the head was sent back."""
+        send it back to the middle. Returns True if the head was sent back. While frozen nothing moves
+        unless `force`."""
         with self._lock:
+            if self.frozen and not force:
+                return False
             self.finder.reset()  # whoever shows up next is judged fresh (new person, maybe another size)
             if force or self.pan.angle != 90.0:
                 self.pan.reset()

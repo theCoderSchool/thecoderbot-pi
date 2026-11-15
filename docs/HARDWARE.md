@@ -54,11 +54,16 @@ TRACK_MODE=predictive  # smooth, acts on every frame (default "step" = click, wa
 | `TRACK_INVERT` | 0 | `1` if the head turns away from you |
 | `TRACK_MIN_ANGLE` / `TRACK_MAX_ANGLE` | 20 / 160 | How far the head may turn (see Servo range) |
 | `TRACK_FOV` | 62 | Camera's horizontal view in degrees (Pi camera v2: 62, v3: 66) |
+| `CHAT_FACE` | 1 | While chatting with a student the screen shows cartoon eyes and the head holds still. `0` = camera view with the head still following |
+| `CHAT_IDLE_SECONDS` | 90 | End a chat after this long with no question or answer |
 | `RECENTER_SECONDS` | 3 | No face for this long: head returns to centre |
 | `LOST_FACE_SECONDS` | 8 | No face for this long: the chat ends and the bot goes idle |
 | `PREVIEW_FPS` | 8 | LCD camera-view refresh. Lower (e.g. 5) leaves more CPU for tracking |
 
 Face detection ignores false hits: it prefers the face nearest the last one, ignores much smaller boxes, and does not flip direction on its own.
+
+### Chat mode
+Once a student has scanned their QR code, the bot stops following and the screen changes to a cartoon face (two eyes and a nose) with "Hi Ada, ask me anything!" at the top. The face shows what the bot is doing: wide eyes while it listens, eyes looking up with three dots while it thinks, and a small moving mouth while it speaks. The head holds where it was (facing the student, who just held the QR code up), which also keeps motor noise away from the microphone and frees the Pi's processor for speech. The camera still checks for a face about twice a second, with no head movement, so the chat ends when the student walks away (`LOST_FACE_SECONDS`) or goes quiet (`CHAT_IDLE_SECONDS`), and the head swings back to centre. Set `CHAT_FACE=0` to go back to the camera view with the head following.
 
 ### Tuning tools
 Run these on the Pi from `~/PiDemo` with the service stopped (`sudo systemctl stop pidemo`). Each shows the camera view and instructions on the LCD.

@@ -13,6 +13,14 @@ class NullDisplay:
             from .preview import render_preview, save_atomic
             save_atomic(render_preview(frame, (320, 240), message, points, decoded, face, alert), self.preview_path)
 
+    def show_eyes(self, title: str, mood: str = "listening", t: float = 0.0, subtitle: str = ""):
+        if title != getattr(self, "_eyes_title", None):  # console: say it once, not every frame
+            self._eyes_title = title
+            print(f"[screen] eyes | {title}")
+        if self.preview_path:
+            from .preview import render_eyes, save_atomic
+            save_atomic(render_eyes((320, 240), title, mood, t, subtitle), self.preview_path)
+
     def show_qr(self, url: str, caption: str = ""):
         print(f"[screen] QR -> {url}  ({caption})")
 
@@ -57,6 +65,10 @@ class LcdDisplay:
     def show_frame(self, frame, message: str, points=None, decoded: bool = False, face=None, alert: str = ""):
         from .preview import render_preview
         self.dev.display(render_preview(frame, (self.dev.width, self.dev.height), message, points, decoded, face, alert))
+
+    def show_eyes(self, title: str, mood: str = "listening", t: float = 0.0, subtitle: str = ""):
+        from .preview import render_eyes
+        self.dev.display(render_eyes((self.dev.width, self.dev.height), title, mood, t, subtitle))
 
     def show_qr(self, url: str, caption: str = ""):
         from PIL import Image, ImageDraw
