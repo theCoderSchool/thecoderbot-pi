@@ -1,4 +1,4 @@
-from pidemo.fonts import wrap_text
+from thecoderbot.fonts import wrap_text
 
 
 def m(s):  # fake measure: 10px per character
@@ -22,11 +22,11 @@ def test_empty_text_has_no_lines():
 
 
 def test_ellipsize_leaves_short_text_alone():
-    from pidemo.fonts import ellipsize
+    from thecoderbot.fonts import ellipsize
     assert ellipsize("Location: palo", len, 20) == "Location: palo"
 
 
 def test_ellipsize_shortens_to_fit():
-    from pidemo.fonts import ellipsize
+    from thecoderbot.fonts import ellipsize
     out = ellipsize("Location: paloaltodowntown", len, 14)
     assert out.endswith("…") and len(out) <= 14 and out.startswith("Location: p")

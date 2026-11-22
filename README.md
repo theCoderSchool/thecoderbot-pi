@@ -1,4 +1,4 @@
-# PiDemo
+# thecoderbot-pi
 
 A front-desk demo bot for franchisees. A student shows a Pike13 QR code, the bot greets them by name with their next class, turns its head to follow them, and answers spoken questions via a cloud LLM.
 
@@ -15,19 +15,19 @@ mic -> Vosk STT (offline) -> Gemini (franchise's own key) -> espeak-ng TTS -> sp
 
 ## Install on the Pi
 ```bash
-git clone https://github.com/theCoderSchool/PiDemo.git && cd PiDemo
+git clone https://github.com/theCoderSchool/thecoderbot-pi.git && cd thecoderbot-pi
 ./scripts/install_pi.sh
 sudo reboot          # once, so the servo's hardware PWM setting takes effect
 nano .env            # optional; defaults work. Recommended: SERVO_SPEED=200 and TRACK_MODE=predictive
-.venv/bin/pidemo     # first run shows a QR: a manager scans it to log in to Pike13 and paste a Google API key
+.venv/bin/thecoderbot     # first run shows a QR: a manager scans it to log in to Pike13 and paste a Google API key
 ```
-Autostart: edit paths in `scripts/pidemo.service`, copy to `/etc/systemd/system/`, `sudo systemctl enable --now pidemo`.
+Autostart: edit paths in `scripts/thecoderbot.service`, copy to `/etc/systemd/system/`, `sudo systemctl enable --now thecoderbot`.
 
 ## Develop on a laptop
 ```bash
 python3 -m venv .venv && . .venv/bin/activate
 pip install -e ".[dev]"
-DEV_MODE=1 pidemo     # webcam, typed questions, no servo/LCD
+DEV_MODE=1 thecoderbot     # webcam, typed questions, no servo/LCD
 pytest
 ```
 

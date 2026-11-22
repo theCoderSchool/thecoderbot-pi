@@ -1,5 +1,5 @@
-from pidemo.app import pairing_loop
-from pidemo.server import ServerError
+from thecoderbot.app import pairing_loop
+from thecoderbot.server import ServerError
 
 
 class FakeServer:
@@ -52,7 +52,7 @@ def _srv(polls, state=None):
 
 
 def test_paired_bot_shows_setup_qr_at_boot():
-    from pidemo.app import manage_screen
+    from thecoderbot.app import manage_screen
     d, slept = Disp(), []
     shown = manage_screen(_srv([{"status": "paired"}]), d, "https://x/setup.php", 8, sleep=slept.append)
     assert shown and slept == [8]
@@ -60,7 +60,7 @@ def test_paired_bot_shows_setup_qr_at_boot():
 
 
 def test_unpaired_or_new_bot_skips_setup_qr():
-    from pidemo.app import manage_screen
+    from thecoderbot.app import manage_screen
     d = Disp()
     assert not manage_screen(_srv([], State("", "")), d, "u", 8, sleep=lambda s: None)  # never registered
     assert not manage_screen(_srv([{"status": "unpaired"}]), d, "u", 8, sleep=lambda s: None)
@@ -69,7 +69,7 @@ def test_unpaired_or_new_bot_skips_setup_qr():
 
 
 def test_offline_or_disabled_skips_setup_qr():
-    from pidemo.app import manage_screen
+    from thecoderbot.app import manage_screen
     d = Disp()
     assert not manage_screen(_srv([ServerError("down")]), d, "u", 8, sleep=lambda s: None)
     assert not manage_screen(_srv([{"status": "paired"}]), d, "u", 0, sleep=lambda s: None)
@@ -77,7 +77,7 @@ def test_offline_or_disabled_skips_setup_qr():
 
 
 def test_setup_qr_names_the_location():
-    from pidemo.app import manage_screen
+    from thecoderbot.app import manage_screen
     st = State()
     st.location, st.location_name = "paloalto", "Palo Alto, CA"
     d = Disp()

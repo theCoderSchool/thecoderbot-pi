@@ -1,8 +1,8 @@
 import numpy as np
 
-from pidemo.preview import GREEN, YELLOW, render_preview, save_atomic
-from pidemo.qr import QRScanner
-from pidemo.qrshow import make_qr_image
+from thecoderbot.preview import GREEN, YELLOW, render_preview, save_atomic
+from thecoderbot.qr import QRScanner
+from thecoderbot.qrshow import make_qr_image
 
 
 def _frame_with_qr(text="hello"):
@@ -65,7 +65,7 @@ def test_two_line_message_gets_a_taller_strip():
 
 
 def test_face_square_is_mirrored_and_message_is_optional():
-    from pidemo.preview import FACE
+    from thecoderbot.preview import FACE
     f = np.zeros((480, 640, 3), np.uint8)
     img = render_preview(f, (320, 240), "", None, False, face=(0, 100, 100, 100))  # face at camera's left edge
     px = np.array(img)
@@ -75,7 +75,7 @@ def test_face_square_is_mirrored_and_message_is_optional():
 
 
 def test_eyes_screen_moods_blink_and_title():
-    from pidemo.preview import blink_amount, render_eyes
+    from thecoderbot.preview import blink_amount, render_eyes
     shots = {m: np.array(render_eyes((320, 240), "Hi Ada, ask me anything!", m, 1.0)) for m in
              ("listening", "thinking", "speaking", "idle")}
     assert all(s.shape == (240, 320, 3) for s in shots.values())

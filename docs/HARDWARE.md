@@ -21,7 +21,7 @@ GPIO12 is one of the Pi's two hardware PWM pins, so the Pi's PWM block times the
 echo "dtoverlay=pwm,pin=12,func=4" | sudo tee -a /boot/firmware/config.txt
 sudo reboot
 # after the reboot:
-cd ~/PiDemo && .venv/bin/pip install rpi-hardware-pwm
+cd ~/thecoderbot-pi && .venv/bin/pip install rpi-hardware-pwm
 ```
 
 `SERVO_GPIO=12` (or 13) uses hardware PWM; any other number falls back to software pulses. If hardware PWM can't start, the bot says so on startup and falls back to software pulses. Test with `.venv/bin/python scripts/servo_test.py`.
@@ -66,7 +66,7 @@ Face detection ignores false hits: it prefers the face nearest the last one, ign
 Once a student has scanned their QR code, the bot stops following and the screen changes to a cartoon face (two eyes and a nose) with "Hi Ada, ask me anything!" at the top. The face shows what the bot is doing: wide eyes while it listens, eyes looking up with "Thinking..." and blinking dots while it thinks, and slightly narrowed eyes while it speaks. The head holds where it was (facing the student, who just held the QR code up), which also keeps motor noise away from the microphone and frees the Pi's processor for speech. The camera is not used during the chat: a student's face is not always in view while they talk. The chat ends after `CHAT_IDLE_SECONDS` (60) with no question or answer, and the head swings back to centre. Set `CHAT_FACE=0` to go back to the camera view with the head following (that mode also ends the chat when the face is lost for `LOST_FACE_SECONDS`).
 
 ### Tuning tools
-Run these on the Pi from `~/PiDemo` with the service stopped (`sudo systemctl stop pidemo`). Each shows the camera view and instructions on the LCD.
+Run these on the Pi from `~/thecoderbot-pi` with the service stopped (`sudo systemctl stop thecoderbot`). Each shows the camera view and instructions on the LCD.
 
 ```bash
 .venv/bin/python scripts/servo_test.py            # servo health: big moves, 1-degree steps, power
@@ -74,7 +74,7 @@ Run these on the Pi from `~/PiDemo` with the service stopped (`sudo systemctl st
 .venv/bin/python scripts/track_diag.py vision     # camera + detection only: updates/s, % faces found
 .venv/bin/python scripts/track_diag.py latency    # servo + camera only: how long the head takes to settle
 .venv/bin/python scripts/track_diag.py detect     # compare detector settings; missed frames saved to ./diag_missed/
-DEBUG=1 .venv/bin/pidemo                          # live log: [track] lines and "N face checks/s"
+DEBUG=1 .venv/bin/thecoderbot                          # live log: [track] lines and "N face checks/s"
 ```
 
 Healthy numbers: `vision` 20+ updates/s with the face found about 100% of the time; `latency` settling about 0.2-0.25 s; `DEBUG` log shows about 10 face checks/s with `direction flipped 0x`.

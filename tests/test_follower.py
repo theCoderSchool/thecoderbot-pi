@@ -2,7 +2,7 @@ import threading
 import time
 from types import SimpleNamespace
 
-from pidemo.tracker import FaceFollower, PanController, PredictivePanController
+from thecoderbot.tracker import FaceFollower, PanController, PredictivePanController
 
 FRAME = SimpleNamespace(shape=(480, 640, 3))
 RIGHT = (500, 0, 100, 100)  # a face right of centre: the head should turn that way
@@ -144,7 +144,7 @@ def test_frozen_ignores_recentre_unless_forced_and_unfreeze_resumes():
 
 
 def test_face_confirm_ignores_a_fleeting_false_hit_but_accepts_a_real_new_face():
-    from pidemo.tracker import FaceConfirm
+    from thecoderbot.tracker import FaceConfirm
     c = FaceConfirm()
     W, t = 640, 0.0
     edge = (80, 100, 90, 90)                               # a "face" at the left edge, a couple of frames only
@@ -158,7 +158,7 @@ def test_face_confirm_ignores_a_fleeting_false_hit_but_accepts_a_real_new_face()
 
 
 def test_face_confirm_followed_face_needs_no_confirming_but_a_far_jump_does():
-    from pidemo.tracker import FaceConfirm
+    from thecoderbot.tracker import FaceConfirm
     c = FaceConfirm()
     W = 640
     here = (260, 100, 100, 100)                            # centre x 310
@@ -171,7 +171,7 @@ def test_face_confirm_followed_face_needs_no_confirming_but_a_far_jump_does():
 
 
 def test_face_confirm_gives_up_on_stale_sightings():
-    from pidemo.tracker import FaceConfirm
+    from thecoderbot.tracker import FaceConfirm
     c = FaceConfirm()
     b = (300, 100, 100, 100)
     for i in range(3):
@@ -183,7 +183,7 @@ def test_face_confirm_gives_up_on_stale_sightings():
 def test_finder_reset_keeps_a_new_face_being_confirmed():
     """recenter() resets the finder on every main-loop pass while nobody is there. That must not wipe the
     sightings counted so far, or a new face could never be confirmed (it broke following once)."""
-    from pidemo.tracker import FaceConfirm, FaceFinder
+    from thecoderbot.tracker import FaceConfirm, FaceFinder
     f = FaceFinder.__new__(FaceFinder)   # no camera model needed for this
     f._confirm, f._last_cx, f._last_w, f._last_t, f.pending = FaceConfirm(), None, None, 0.0, None
     box = (300, 100, 100, 100)

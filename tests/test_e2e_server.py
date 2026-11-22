@@ -1,5 +1,5 @@
 """End-to-end: real ServerClient against the PHP server + fakes.
-Run via:  RUN_CMD='cd <PiDemo> && .venv/bin/pytest tests/test_e2e_server.py' <AppServer>/pidemo/tests/run.sh
+Run via:  RUN_CMD='cd <thecoderbot-pi> && .venv/bin/pytest tests/test_e2e_server.py' <AppServer>/thecoderbot/tests/run.sh
 Skipped unless T_BASE is set."""
 import os
 import re
@@ -7,8 +7,8 @@ import re
 import pytest
 import requests
 
-from pidemo.server import NeedsPairing, ServerClient
-from pidemo.state import DeviceState
+from thecoderbot.server import NeedsPairing, ServerClient
+from thecoderbot.state import DeviceState
 
 BASE = os.environ.get("T_BASE")
 pytestmark = pytest.mark.skipif(not BASE, reason="needs the local PHP test stack (T_BASE)")

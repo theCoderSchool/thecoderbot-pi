@@ -1,0 +1,12 @@
+[Unit]
+Description=theCoderBot front-desk bot
+After=network-online.target
+
+[Service]
+WorkingDirectory=/home/pi/thecoderbot-pi
+ExecStart=/home/pi/thecoderbot-pi/.venv/bin/thecoderbot
+Restart=always
+User=pi
+
+[Install]
+WantedBy=multi-user.target

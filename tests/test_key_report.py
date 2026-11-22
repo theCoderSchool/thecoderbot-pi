@@ -1,6 +1,6 @@
-from pidemo.app import KeyReporter
-from pidemo.llm import check_key
-from pidemo.server import ServerError
+from thecoderbot.app import KeyReporter
+from thecoderbot.llm import check_key
+from thecoderbot.server import ServerError
 
 
 class R:

@@ -1,4 +1,4 @@
-"""Tracking diagnosis. Run on the Pi from ~/PiDemo:  .venv/bin/python scripts/track_diag.py [vision|latency|detect|both]
+"""Tracking diagnosis. Run on the Pi from ~/thecoderbot-pi:  .venv/bin/python scripts/track_diag.py [vision|latency|detect|both]
 
 The LCD shows the live (mirrored) camera view with a box around any face the tracker finds, plus
 on-screen directions for each test. Console output still has the numbers.
@@ -24,8 +24,8 @@ sys.path.insert(0, "src")
 import cv2  # noqa: E402
 import numpy as np  # noqa: E402
 
-from pidemo.app import Camera  # noqa: E402
-from pidemo.config import Config  # noqa: E402
+from thecoderbot.app import Camera  # noqa: E402
+from thecoderbot.config import Config  # noqa: E402
 
 cfg = Config.from_env()
 mode = sys.argv[1] if len(sys.argv) > 1 else "both"
@@ -36,7 +36,7 @@ for _ in range(10):  # let exposure settle
 
 def open_lcd():
     try:
-        from pidemo.display import LcdDisplay
+        from thecoderbot.display import LcdDisplay
         return LcdDisplay()
     except Exception as e:  # no panel / not on the Pi: the console output still works
         print(f"(LCD unavailable, console only: {type(e).__name__}: {e})")
@@ -76,7 +76,7 @@ def countdown(title, instruction, finder, seconds=4):
 
 
 def vision(seconds=8):
-    from pidemo.tracker import FaceFinder
+    from thecoderbot.tracker import FaceFinder
     finder = FaceFinder()
     reads, detects, found, n = [], [], 0, 0
     print(f"\nVISION: {seconds}s, sit still facing the camera")
@@ -156,7 +156,7 @@ def run_trials(move, label, swing, trials=3):
 
 
 def latency(trials=3):
-    from pidemo.servo import Servo, make_device
+    from thecoderbot.servo import Servo, make_device
     dev = make_device(cfg.servo_gpio)
     print(f"\nLATENCY: {type(dev).__name__}. Keep the camera view still and detailed.")
     # live picture so you can aim the camera at something with detail; the LCD is NOT redrawn during
@@ -206,7 +206,7 @@ def latency(trials=3):
 def detect(step_seconds=3):
     """Record frames once, then run several detector settings over the SAME frames."""
     import os
-    from pidemo.tracker import FaceFinder
+    from thecoderbot.tracker import FaceFinder
     finder = FaceFinder()  # only for the live box on the LCD; the comparison below is separate
     steps = ("Look straight at the camera", "Slowly turn your head LEFT", "Slowly turn your head RIGHT")
     print(f"\nDETECT: recording {step_seconds * len(steps)}s. Sit alone in view; follow the instructions on the LCD.")

@@ -24,4 +24,4 @@ for f in en_US-lessac-medium.onnx en_US-lessac-medium.onnx.json; do
 done
 cd ../..
 [ -f .env ] || cp .env.example .env
-echo "Done. Reboot once (sudo reboot) so the servo PWM setting takes effect, then edit .env and run: .venv/bin/pidemo   (or install scripts/pidemo.service)"
+echo "Done. Reboot once (sudo reboot) so the servo PWM setting takes effect, then edit .env and run: .venv/bin/thecoderbot   (or install scripts/thecoderbot.service)"

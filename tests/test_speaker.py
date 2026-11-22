@@ -1,7 +1,7 @@
 import os
 import subprocess
 
-from pidemo.speech import Speaker, resolve_output
+from thecoderbot.speech import Speaker, resolve_output
 
 APLAY_L = """**** List of PLAYBACK Hardware Devices ****
 card 0: vc4hdmi0 [vc4-hdmi-0], device 0: MAI PCM i2s-hifi-0 [MAI PCM i2s-hifi-0]

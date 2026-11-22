@@ -68,6 +68,11 @@ def format_when(iso: str, now: Optional[datetime] = None, tz: str = "") -> str:
     return f"on {dt.strftime('%A, %B')} {dt.day} {at}"
 
 
+def spoken_name(name: str) -> str:
+    """Class names are spoken aloud: '1:1' means 'one on one', not 'one colon one'."""
+    return re.sub(r"\b1\s*:\s*1\b", "one on one", name)
+
+
 def format_class(name: str, iso: str, now: Optional[datetime] = None, tz: str = "") -> str:
     """'Python 2 today at 5pm'."""
-    return f"{name} {format_when(iso, now, tz)}"
+    return f"{spoken_name(name)} {format_when(iso, now, tz)}"

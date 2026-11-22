@@ -55,19 +55,29 @@ class Speaker:
         dev = resolve_output(self.audio_output)  # looked up each time, so a re-plugged card still works
         return ["aplay", "-q", *(["-D", dev] if dev else []), *args]
 
-    def say(self, text: str):
+    def say(self, text: str, on_start=None):
+        """Speak `text`. `on_start()` is called once, just before the sound begins (after Piper has
+        finished synthesizing), so the screen can keep saying 'Thinking...' through the silent gap."""
         text = " ".join(text.split())
-        if text and self._voice is not None and self._say_piper(text):
+        fired = []
+
+        def start():
+            if on_start and not fired:
+                fired.append(1)
+                on_start()
+        if text and self._voice is not None and self._say_piper(text, start):
             return
+        start()
         self._say_espeak(text)
 
-    def _say_piper(self, text: str) -> bool:
+    def _say_piper(self, text: str, on_start=lambda: None) -> bool:
         """Synthesize with the loaded voice to a temp WAV and play it. False on any failure (caller falls back)."""
         fd, path = tempfile.mkstemp(suffix=".wav")
         os.close(fd)
         try:
             with wave.open(path, "wb") as w:
                 self._voice.synthesize_wav(text, w)
+            on_start()
             return subprocess.run(self._aplay(path), check=False).returncode == 0
         except Exception as e:
             print(f"[speech] Piper failed ({e}); using espeak-ng")
@@ -88,7 +98,9 @@ class Speaker:
 
 
 class ConsoleSpeaker:
-    def say(self, text: str):
+    def say(self, text: str, on_start=None):
+        if on_start:
+            on_start()
         print(f"[bot] {text}")
 
 

@@ -1,4 +1,4 @@
-"""Servo health check. Run on the Pi from ~/PiDemo:  .venv/bin/python scripts/servo_test.py
+"""Servo health check. Run on the Pi from ~/thecoderbot-pi:  .venv/bin/python scripts/servo_test.py
 
 Watch the horn (take the head off if you like). Part 1: big moves, each held 1.5 s. A healthy
 servo goes cleanly to each spot, holds still, and returns to the SAME spot. Part 2: 1-degree
@@ -9,9 +9,9 @@ import sys
 import time
 
 sys.path.insert(0, "src")
-from pidemo.config import Config  # noqa: E402
+from thecoderbot.config import Config  # noqa: E402
 
-from pidemo.servo import make_device  # noqa: E402
+from thecoderbot.servo import make_device  # noqa: E402
 
 s = make_device(Config.from_env().servo_gpio)  # hardware PWM when SERVO_GPIO=12 or 13
 print("Using:", type(s).__name__)

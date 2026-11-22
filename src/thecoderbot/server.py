@@ -1,4 +1,4 @@
-"""Client for the AppServer /pidemo API (the server holds the Pike13 token; the Pi never sees it)."""
+"""Client for the AppServer /thecoderbot API (the server holds the Pike13 token; the Pi never sees it)."""
 import hashlib
 import secrets
 from typing import Optional

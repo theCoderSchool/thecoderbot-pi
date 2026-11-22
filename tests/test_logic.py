@@ -1,8 +1,8 @@
 from types import SimpleNamespace
 
-from pidemo.llm import Chat, build_system
-from pidemo.pike13 import Student, parse_guid
-from pidemo.tracker import PanController, PredictivePanController, pick_face
+from thecoderbot.llm import Chat, build_system
+from thecoderbot.pike13 import Student, parse_guid
+from thecoderbot.tracker import PanController, PredictivePanController, pick_face
 
 
 def test_parse_guid():
@@ -224,7 +224,7 @@ def test_chat_history_and_prompt():
 
 def test_class_time_is_conversational():
     from datetime import datetime, timezone
-    from pidemo.pike13 import format_when, say_time
+    from thecoderbot.pike13 import format_when, say_time
     la = "America/Los_Angeles"
     now = datetime(2030, 1, 5, 20, 0, tzinfo=timezone.utc)  # Sat Jan 5, noon in Los Angeles
     assert format_when("2030-01-06T01:00:00+00:00", now, la) == "today at 5pm"        # 5pm Sat local
@@ -238,7 +238,7 @@ def test_class_time_is_conversational():
 
 
 def test_prompt_file_is_editable(tmp_path):
-    from pidemo.llm import build_system, load_prompt
+    from thecoderbot.llm import build_system, load_prompt
     f = tmp_path / "p.txt"
     f.write_text("# a note\nHi {bot}, talk to {name}. {next_class} {place}{x}\nUse {curly} braces freely.\n")
     out = build_system("Robo", Student("Zoe", "Scratch on Mon"), place="Austin", prompt_path=f)
@@ -253,15 +253,15 @@ def test_prompt_file_is_editable(tmp_path):
 
 def test_no_key_chat_raises_key_error():
     import pytest
-    from pidemo.llm import Chat, LLMKeyError
-    from pidemo.pike13 import Student
+    from thecoderbot.llm import Chat, LLMKeyError
+    from thecoderbot.pike13 import Student
     c = Chat("", "m", "the Coder Bot", Student("Sam", None))
     with pytest.raises(LLMKeyError):
         c.ask("hi")
 
 
 def test_key_problem_detection():
-    from pidemo.llm import is_key_problem
+    from thecoderbot.llm import is_key_problem
 
     class E(Exception):
         code = 400
@@ -270,3 +270,35 @@ def test_key_problem_detection():
         code = 403
     assert is_key_problem(F("denied"))
     assert not is_key_problem(Exception("connection reset"))
+
+
+def test_gemini_search_tool_and_fallback():
+    import sys, types as t
+    from thecoderbot import llm
+    seen = []
+
+    class FakeModels:
+        def generate_content(self, model, contents, config):
+            seen.append(config)
+            if config.tools and fail[0]:
+                raise RuntimeError("search not allowed")
+            return t.SimpleNamespace(candidates=[], text=" ok ")
+
+    fail = [False]
+    g = llm.GeminiClient.__new__(llm.GeminiClient)
+    g._client, g.model, g.search = t.SimpleNamespace(models=FakeModels()), "m", True
+    h = [{"role": "user", "content": "weather?"}]
+    assert g.generate("sys", h) == "ok" and seen[-1].tools and llm.NO_LOOKUP not in seen[-1].system_instruction
+    fail[0] = True  # search errors -> retry without it, told it can't look things up
+    assert g.generate("sys", h) == "ok" and not seen[-1].tools and llm.NO_LOOKUP in seen[-1].system_instruction
+    g.search = False
+    g.generate("sys", h)
+    assert not seen[-1].tools
+
+
+def test_one_on_one_is_spoken_not_read_literally():
+    from thecoderbot.pike13 import format_class, spoken_name
+    assert spoken_name("Python 1:1") == "Python one on one"
+    assert spoken_name("1 : 1 Coaching") == "one on one Coaching"
+    assert spoken_name("Scratch 11:15") == "Scratch 11:15"   # times and other numbers untouched
+    assert format_class("Robotics 1:1", "2026-11-23T17:00:00-08:00", tz="America/Los_Angeles").startswith("Robotics one on one ")

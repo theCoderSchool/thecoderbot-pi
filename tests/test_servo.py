@@ -1,6 +1,6 @@
 import time
 
-from pidemo.servo import Servo
+from thecoderbot.servo import Servo
 
 
 class Fake:
@@ -73,7 +73,7 @@ def test_hardware_pwm_pulse_widths(monkeypatch):
     mod = types.ModuleType("rpi_hardware_pwm")
     mod.HardwarePWM = FakePWM
     monkeypatch.setitem(sys.modules, "rpi_hardware_pwm", mod)
-    from pidemo.servo import HardwarePwmServo, make_device
+    from thecoderbot.servo import HardwarePwmServo, make_device
     d = make_device(12)
     assert isinstance(d, HardwarePwmServo) and d.pwm.args == (0, 50, 0)
     d.angle = -90; d.angle = 0; d.angle = 90

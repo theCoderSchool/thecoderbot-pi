@@ -1,0 +1,73 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 800"><rect width="1000" height="800" fill="#fff"/>
+<text x="500.0" y="28.0" font-size="17" text-anchor="middle" fill="#000" font-family="Helvetica,Arial" font-weight="bold">LCD mount in the head face plate — front view (looking at the face from outside)</text>
+<text x="500.0" y="48.0" font-size="12" text-anchor="middle" fill="#555" font-family="Helvetica,Arial" >all dimensions in mm; X = 0 is the head's center line; Z measured from the head's bottom</text>
+<rect x="96.0" y="114.0" width="648.0" height="432.0" fill="#f4f4f4" stroke="#999"/>
+<rect x="143.2" y="170.2" width="526.5" height="319.5" fill="none" stroke="#7f8c8d" stroke-dasharray="6 4" stroke-width="1.5"/>
+<rect x="183.8" y="170.2" width="436.5" height="319.5" fill="none" stroke="#2980b9" stroke-dasharray="6 4" stroke-width="1.5"/>
+<rect x="186.0" y="172.5" width="36.0" height="315.0" fill="#e8d3d3" opacity="0.9"/>
+<rect x="222.0" y="177.0" width="396.0" height="306.0" fill="#fff" stroke="#000" stroke-width="2.5"/>
+<line x1="420.0" y1="132.0" x2="420.0" y2="528.0" stroke="#aaa" stroke-dasharray="2 4"/>
+<text x="420.0" y="335.0" font-size="13" text-anchor="middle" fill="#222" font-family="Helvetica,Arial" >WINDOW (you see the screen here)</text>
+<text x="420.0" y="352.0" font-size="15" text-anchor="middle" fill="#222" font-family="Helvetica,Arial" font-weight="bold">44 × 34</text>
+<text x="204.0" y="260.0" font-size="11" text-anchor="middle" fill="#a05555" font-family="Helvetica,Arial" >dead edge</text>
+<line x1="222.0" y1="120.5" x2="618.0" y2="120.5" stroke="#c0392b" stroke-width="1" />
+<line x1="222.0" y1="115.5" x2="222.0" y2="125.5" stroke="#c0392b" stroke-width="1" />
+<line x1="618.0" y1="115.5" x2="618.0" y2="125.5" stroke="#c0392b" stroke-width="1" />
+<text x="420.0" y="115.5" font-size="12" text-anchor="middle" fill="#c0392b" font-family="Helvetica,Arial" >window width 44  (X −22 … +22)</text>
+<line x1="186.0" y1="142.5" x2="618.0" y2="142.5" stroke="#c0392b" stroke-width="1" />
+<line x1="186.0" y1="137.5" x2="186.0" y2="147.5" stroke="#c0392b" stroke-width="1" />
+<line x1="618.0" y1="137.5" x2="618.0" y2="147.5" stroke="#c0392b" stroke-width="1" />
+<text x="402.0" y="137.5" font-size="12" text-anchor="middle" fill="#c0392b" font-family="Helvetica,Arial" >glass 48  (X -26.0 … 22.0)</text>
+<line x1="145.5" y1="521.5" x2="667.5" y2="521.5" stroke="#c0392b" stroke-width="1" />
+<line x1="145.5" y1="516.5" x2="145.5" y2="526.5" stroke="#c0392b" stroke-width="1" />
+<line x1="667.5" y1="516.5" x2="667.5" y2="526.5" stroke="#c0392b" stroke-width="1" />
+<text x="406.5" y="516.5" font-size="12" text-anchor="middle" fill="#c0392b" font-family="Helvetica,Arial" >board 58  (X -30.5 … 27.5)</text>
+<line x1="183.8" y1="545.5" x2="620.2" y2="545.5" stroke="#c0392b" stroke-width="1" />
+<line x1="183.8" y1="540.5" x2="183.8" y2="550.5" stroke="#c0392b" stroke-width="1" />
+<line x1="620.2" y1="540.5" x2="620.2" y2="550.5" stroke="#c0392b" stroke-width="1" />
+<text x="402.0" y="540.5" font-size="12" text-anchor="middle" fill="#c0392b" font-family="Helvetica,Arial" >glass recess 48.5</text>
+<line x1="143.2" y1="569.5" x2="669.8" y2="569.5" stroke="#c0392b" stroke-width="1" />
+<line x1="143.2" y1="564.5" x2="143.2" y2="574.5" stroke="#c0392b" stroke-width="1" />
+<line x1="669.8" y1="564.5" x2="669.8" y2="574.5" stroke="#c0392b" stroke-width="1" />
+<text x="406.5" y="564.5" font-size="12" text-anchor="middle" fill="#c0392b" font-family="Helvetica,Arial" >board recess 58.5</text>
+<line x1="774.0" y1="483.0" x2="774.0" y2="177.0" stroke="#c0392b" stroke-width="1" />
+<line x1="769.0" y1="483.0" x2="779.0" y2="483.0" stroke="#c0392b" stroke-width="1" />
+<line x1="769.0" y1="177.0" x2="779.0" y2="177.0" stroke="#c0392b" stroke-width="1" />
+<text x="790.0" y="330.0" font-size="12" text-anchor="middle" fill="#c0392b" font-family="Helvetica,Arial" transform="rotate(-90 790.0 330.0)">window height 34</text>
+<line x1="819.0" y1="487.5" x2="819.0" y2="172.5" stroke="#c0392b" stroke-width="1" />
+<line x1="814.0" y1="487.5" x2="824.0" y2="487.5" stroke="#c0392b" stroke-width="1" />
+<line x1="814.0" y1="172.5" x2="824.0" y2="172.5" stroke="#c0392b" stroke-width="1" />
+<text x="835.0" y="330.0" font-size="12" text-anchor="middle" fill="#c0392b" font-family="Helvetica,Arial" transform="rotate(-90 835.0 330.0)">glass+board height 35</text>
+<line x1="864.0" y1="489.8" x2="864.0" y2="170.2" stroke="#c0392b" stroke-width="1" />
+<line x1="859.0" y1="489.8" x2="869.0" y2="489.8" stroke="#c0392b" stroke-width="1" />
+<line x1="859.0" y1="170.2" x2="869.0" y2="170.2" stroke="#c0392b" stroke-width="1" />
+<text x="880.0" y="330.0" font-size="12" text-anchor="middle" fill="#c0392b" font-family="Helvetica,Arial" transform="rotate(-90 880.0 330.0)">recess height 35.5</text>
+<text x="204.0" y="483.0" font-size="12" text-anchor="middle" fill="#a05555" font-family="Helvetica,Arial" >4.0</text>
+<text x="617.1" y="210.0" font-size="11" text-anchor="middle" fill="#555" font-family="Helvetica,Arial" transform="rotate(-90 617.1 210.0)">no lip (glass edge)</text>
+<text x="420.0" y="170.0" font-size="11" text-anchor="middle" fill="#555" font-family="Helvetica,Arial" >0.5 glass edge, no lip</text>
+<text x="713.4" y="334.0" font-size="12" text-anchor="middle" fill="#27ae60" font-family="Helvetica,Arial" font-weight="bold">WIRES</text>
+<text x="713.4" y="348.0" font-size="11" text-anchor="middle" fill="#27ae60" font-family="Helvetica,Arial" >leave here</text>
+<polygon points="679.2,330.0 690.0,325.0 690.0,335.0" fill="#27ae60"/>
+<text x="60.0" y="607.5" font-size="12" text-anchor="start" fill="#222" font-family="Helvetica,Arial" font-weight="bold">Legend:</text>
+<line x1="120.0" y1="603.5" x2="150.0" y2="603.5" stroke="#000" stroke-width="3" />
+<text x="158.0" y="607.5" font-size="12" text-anchor="start" fill="#222" font-family="Helvetica,Arial" >window opening</text>
+<line x1="290.0" y1="603.5" x2="320.0" y2="603.5" stroke="#2980b9" stroke-width="2" stroke-dasharray="6 4"/>
+<text x="328.0" y="607.5" font-size="12" text-anchor="start" fill="#222" font-family="Helvetica,Arial" >glass recess (behind bezel)</text>
+<line x1="540.0" y1="603.5" x2="570.0" y2="603.5" stroke="#7f8c8d" stroke-width="2" stroke-dasharray="6 4"/>
+<text x="578.0" y="607.5" font-size="12" text-anchor="start" fill="#222" font-family="Helvetica,Arial" >board recess (behind glass)</text>
+<text x="60.0" y="648.5" font-size="13" text-anchor="start" fill="#222" font-family="Helvetica,Arial" font-weight="bold">Side section through the screen (front face on the left):</text>
+<rect x="80.0" y="662.5" width="54.4" height="38" fill="#444" stroke="#333"/>
+<rect x="134.4" y="662.5" width="74.8" height="38" fill="#cfe3f4" stroke="#333"/>
+<rect x="209.2" y="662.5" width="74.8" height="38" fill="#d8e8d0" stroke="#333"/>
+<line x1="80.0" y1="712.5" x2="284.0" y2="712.5" stroke="#c0392b" stroke-width="1" />
+<line x1="80.0" y1="706.5" x2="80.0" y2="718.5" stroke="#c0392b" stroke-width="1" />
+<line x1="134.4" y1="706.5" x2="134.4" y2="718.5" stroke="#c0392b" stroke-width="1" />
+<line x1="209.2" y1="706.5" x2="209.2" y2="718.5" stroke="#c0392b" stroke-width="1" />
+<line x1="284.0" y1="706.5" x2="284.0" y2="718.5" stroke="#c0392b" stroke-width="1" />
+<text x="107.2" y="732.5" font-size="12" text-anchor="middle" fill="#c0392b" font-family="Helvetica,Arial" >1.6</text>
+<text x="171.8" y="732.5" font-size="12" text-anchor="middle" fill="#c0392b" font-family="Helvetica,Arial" >2.2</text>
+<text x="246.6" y="732.5" font-size="12" text-anchor="middle" fill="#c0392b" font-family="Helvetica,Arial" >2.2</text>
+<text x="76.0" y="686.5" font-size="12" text-anchor="end" fill="#222" font-family="Helvetica,Arial" >outside</text>
+<text x="296.0" y="686.5" font-size="12" text-anchor="start" fill="#222" font-family="Helvetica,Arial" >then open space; cap pads press the board forward</text>
+<text x="182.0" y="754.5" font-size="12" text-anchor="middle" fill="#222" font-family="Helvetica,Arial" >total front wall 6.0: bezel 1.6 + glass recess 2.2 + board recess 2.2</text>
+</svg>

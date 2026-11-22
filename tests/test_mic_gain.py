@@ -1,6 +1,6 @@
 import struct
 
-from pidemo.speech import apply_gain
+from thecoderbot.speech import apply_gain
 
 
 def pcm(*vals):
@@ -21,24 +21,24 @@ def test_gain_clips_instead_of_wrapping():
 
 
 def test_resample_same_rate_unchanged():
-    from pidemo.speech import resample
+    from thecoderbot.speech import resample
     d = pcm(1, 2, 3)
     assert resample(d, 16000, 16000) is d
 
 
 def test_resample_whole_ratio_averages():
-    from pidemo.speech import resample
+    from thecoderbot.speech import resample
     assert resample(pcm(3, 6, 9, 30, 30, 30), 48000, 16000) == pcm(6, 30)
 
 
 def test_resample_odd_ratio_changes_length():
-    from pidemo.speech import resample
+    from thecoderbot.speech import resample
     out = resample(pcm(*range(441)), 44100, 16000)
     assert len(out) // 2 == 160
 
 
 def test_find_input_device_prefers_hint_then_usb():
-    from pidemo.speech import find_input_device
+    from thecoderbot.speech import find_input_device
 
     class SD:
         def query_devices(self):

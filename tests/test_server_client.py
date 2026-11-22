@@ -4,8 +4,8 @@ import stat
 
 import pytest
 
-from pidemo.server import NeedsPairing, ServerClient, ServerError
-from pidemo.state import DeviceState
+from thecoderbot.server import NeedsPairing, ServerClient, ServerError
+from thecoderbot.state import DeviceState
 
 
 class Resp:
@@ -30,7 +30,7 @@ class FakeHTTP:
 def client(tmp_path, *responses, **state):
     st = DeviceState(path=str(tmp_path / "s.json"), **state)
     http = FakeHTTP(*responses)
-    return ServerClient("https://s/pidemo", st, session=http), st, http
+    return ServerClient("https://s/thecoderbot", st, session=http), st, http
 
 
 def test_state_file_is_private_and_roundtrips(tmp_path):

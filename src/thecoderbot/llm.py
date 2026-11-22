@@ -52,6 +52,12 @@ NO_LOOKUP = ("\nYou are not connected to the internet and can NOT look anything 
              "already know. Never guess or make up current facts.")
 
 
+SEARCH_NOTE = ("\nYou can search the internet for current or outside information (weather, news, scores, what's "
+               "happening now). Use it when a question needs it, then answer in 1-3 short spoken sentences with no "
+               "links, no source names and no markdown. Keep it kid-friendly; if the results aren't suitable for "
+               "children or you can't find a clear answer, say a Code Coach can help.")
+
+
 def is_key_problem(e: Exception) -> bool:
     """Invalid/unauthorised key (400 'API key not valid', 401, 403) or exhausted quota/billing (429)."""
     code = getattr(e, "code", None) or getattr(e, "status_code", None)
@@ -91,32 +97,45 @@ class DisabledClient:
 class GeminiClient:
     """Calls Google directly with the franchise's own key (kept only on this Pi)."""
 
-    def __init__(self, api_key: str, model: str):
+    def __init__(self, api_key: str, model: str, search: bool = True):
         from google import genai  # imported lazily so tests/laptops without it still work
         self._client = genai.Client(api_key=api_key)
         self.model = model
+        self.search = search  # Grounding with Google Search: lets the bot look things up on the internet
+
+    def _call(self, system: str, contents, search: bool) -> str:
+        from google.genai import types
+        cfg = types.GenerateContentConfig(system_instruction=system + (SEARCH_NOTE if search else NO_LOOKUP),
+                                          max_output_tokens=300 if search else 200,
+                                          tools=[types.Tool(google_search=types.GoogleSearch())] if search else None)
+        resp = self._client.models.generate_content(model=self.model, contents=contents, config=cfg)
+        # join only the spoken text parts (newer models also return "thought" parts)
+        parts = (resp.candidates[0].content.parts if resp.candidates and resp.candidates[0].content else None) or []
+        text = "".join(p.text for p in parts if getattr(p, "text", None) and not getattr(p, "thought", False))
+        return (text or resp.text or "").strip()
 
     def generate(self, system: str, history: List[dict]) -> str:
         from google.genai import types
         contents = [types.Content(role="user" if m["role"] == "user" else "model",
                                   parts=[types.Part(text=m["content"])]) for m in history]
         try:
-            resp = self._client.models.generate_content(
-                model=self.model, contents=contents,
-                config=types.GenerateContentConfig(system_instruction=system + NO_LOOKUP, max_output_tokens=200))
+            return self._call(system, contents, self.search)
         except Exception as e:
+            if self.search:  # search unavailable (quota, not allowed on this key...): answer without it rather than fail
+                print(f"[llm] search failed ({e}); answering without it")
+                try:
+                    return self._call(system, contents, False)
+                except Exception as e2:
+                    e = e2
             if is_key_problem(e):
                 raise LLMKeyError(str(e)) from e
             raise
-        # join only the spoken text parts (newer models also return "thought" parts)
-        parts = (resp.candidates[0].content.parts if resp.candidates and resp.candidates[0].content else None) or []
-        text = "".join(p.text for p in parts if getattr(p, "text", None) and not getattr(p, "thought", False))
-        return (text or resp.text or "").strip()
 
 
 class Chat:
-    def __init__(self, api_key: str, model: str, bot: str, student: Student, client=None, place: str = "", tz: str = ""):
-        self.client = client or (GeminiClient(api_key, model) if api_key else DisabledClient())
+    def __init__(self, api_key: str, model: str, bot: str, student: Student, client=None, place: str = "", tz: str = "",
+                 search: bool = True):
+        self.client = client or (GeminiClient(api_key, model, search) if api_key else DisabledClient())
         self.bot, self.student, self.place, self.tz = bot, student, place, tz
         self.history: List[dict] = []
 

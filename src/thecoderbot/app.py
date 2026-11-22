@@ -207,8 +207,10 @@ def main():
         set_banner(*greeting, text)
 
     def say(text: str):
-        mood[0] = "speaking"
-        speaker.say(text)
+        # stay on "Thinking..." until the voice has been synthesized and sound is about to start
+        def start():
+            mood[0] = "speaking"
+        speaker.say(text, on_start=start)
         activity[0] = time.time()
 
     def conversation(c: Chat, intro: str, can_answer: bool):
@@ -325,7 +327,7 @@ def main():
                     print(f"[debug] server answer: {server.last_lookup}")
                 if student is None:
                     if cfg.debug and "debug" not in server.last_lookup:
-                        print("[debug] for Pike13 details add 'debug' => true to the server's pidemo_config.php")
+                        print("[debug] for Pike13 details add 'debug' => true to the server's thecoderbot_config.php")
                     display.show("Hmm", "I don't know that code")
                     time.sleep(3)
                     idle_screen()
@@ -333,7 +335,7 @@ def main():
                 key = state.google_key or cfg.google_key
                 who[0], notice[0], mood[0] = student.first_name, "", "speaking"
                 chat, last_face = Chat(key, cfg.llm_model, cfg.bot_name, student,
-                            place=cfg.place or place_from_code(state.location), tz=cfg.timezone), time.time()
+                            place=cfg.place or place_from_code(state.location), tz=cfg.timezone, search=cfg.llm_search), time.time()
                 stop_talk.clear()
                 activity[0] = time.time()
                 if cfg.chat_face:

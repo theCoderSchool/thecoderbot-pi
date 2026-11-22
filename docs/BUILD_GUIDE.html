@@ -158,6 +158,7 @@ footer{margin-top:56px;padding-block:24px 48px;border-top:1px solid var(--line);
     <a href="#software">5 · Install</a>
     <a href="#test">6 · Add parts &amp; test</a>
     <a href="#expand">7 · Go further</a>
+    <a href="#ai">8 · Use AI</a>
   </div>
 </nav>
 
@@ -196,7 +197,9 @@ footer{margin-top:56px;padding-block:24px 48px;border-top:1px solid var(--line);
     </div>
     <div class="panel stack">
       <h3>Get a Google API key</h3>
-      <p>The bot's answers come from Google's Gemini service, billed to your school. Create a key in a Google Cloud project with <b>billing turned on</b> and set a budget cap. Free-tier projects may let Google use the conversations to improve its products, so use a billed project.</p>
+      <p>The bot's answers come from Google's Gemini service, billed to your school. Create the key in <b>Google AI Studio</b> (<code>aistudio.google.com</code>): sign in with a Google account, choose <b>Get API key</b>, and create one.</p>
+      <p><b>We recommend a paid tier.</b> In AI Studio, set up billing on the key's project and pre-pay <b>$5</b>. A paid project still includes a decent number of free requests, so that $5 should last a long time. It also lets the bot <b>search the internet</b> for current things like weather, news and scores.</p>
+      <p>You can start on the <b>free tier</b> instead. The bot works and answers questions, but it <b>cannot look things up on the internet</b> (it will say it can't). Google may also use free-tier conversations to improve its products, so use a paid project for a bot that students talk to.</p>
       <p>You will paste this key into the bot's setup page during the first run. You also need the Pike13 manager login for your location.</p>
     </div>
   </div>
@@ -277,8 +280,8 @@ footer{margin-top:56px;padding-block:24px 48px;border-top:1px solid var(--line);
           <div class="code"><pre>sudo apt update &amp;&amp; sudo apt full-upgrade -y</pre><button type="button">Copy</button></div>
           <p>This can take several minutes the first time.</p></li>
         <li><span class="hd">Download the bot software</span>
-          <div class="code"><pre>git clone https://github.com/theCoderSchool/PiDemo.git
-cd PiDemo</pre><button type="button">Copy</button></div></li>
+          <div class="code"><pre>git clone https://github.com/theCoderSchool/thecoderbot-pi.git
+cd thecoderbot-pi</pre><button type="button">Copy</button></div></li>
         <li><span class="hd">Run the installer</span>
           <div class="code"><pre>./scripts/install_pi.sh</pre><button type="button">Copy</button></div>
           <p>It installs the camera, audio and servo packages, turns on the screen interface (SPI) and the servo's hardware PWM, and downloads an offline speech model. This takes several minutes.</p></li>
@@ -293,7 +296,7 @@ cd PiDemo</pre><button type="button">Copy</button></div></li>
   <div class="sec-head">
     <div class="eyebrow">Step 6</div>
     <h2>Add each part and test it</h2>
-    <p>Test the camera first, since it is already connected. Then power off and wire the rest, and test those one at a time before running the whole bot. If something fails, fix it here, where the cause is easy to find. Log in and run <code>cd PiDemo</code> first.</p>
+    <p>Test the camera first, since it is already connected. Then power off and wire the rest, and test those one at a time before running the whole bot. If something fails, fix it here, where the cause is easy to find. Log in and run <code>cd thecoderbot-pi</code> first.</p>
   </div>
   <div class="stack">
     <div class="progress"><span id="test-count">0 / 0</span><div class="bar"><i id="test-bar"></i></div></div>
@@ -381,7 +384,7 @@ arecord -d 3 -f S16_LE -r 16000 ~/t.wav &amp;&amp; aplay ~/t.wav</pre><button ty
 
     <div class="panel stack" id="t-lcd">
       <h3>Screen</h3>
-      <div class="code"><pre>.venv/bin/python -c "from pidemo.display import LcdDisplay; LcdDisplay().show('Hello', 'Screen works')"</pre><button type="button">Copy</button></div>
+      <div class="code"><pre>.venv/bin/python -c "from thecoderbot.display import LcdDisplay; LcdDisplay().show('Hello', 'Screen works')"</pre><button type="button">Copy</button></div>
       <div class="expect"><b>Expect</b><span>The screen lights up dark blue with "Hello" and "Screen works".</span></div>
       <div class="expect bad"><b>If not</b><span>Blank white or black: check <code>ls /dev/spidev0.*</code> lists a device (if not, run <code>sudo raspi-config nonint do_spi 0</code> and reboot) and re-check the BL, DC and RST wires. Wrong colors or mirrored image: tell your Coder School contact which way it looks.</span></div>
     </div>
@@ -409,7 +412,7 @@ arecord -d 3 -f S16_LE -r 16000 ~/t.wav &amp;&amp; aplay ~/t.wav</pre><button ty
 
     <div class="panel stack" id="t-run">
       <h3>The whole bot</h3>
-      <div class="code"><pre>.venv/bin/pidemo</pre><button type="button">Copy</button></div>
+      <div class="code"><pre>.venv/bin/thecoderbot</pre><button type="button">Copy</button></div>
       <ol class="steps">
         <li><span class="hd">A QR code appears on the screen</span><p>This is the pairing code. It means the bot reached The Coder School's server.</p></li>
         <li><span class="hd">A manager scans it with a phone</span><p>Sign in to Pike13, paste the Google API key, and tap Pair. The screen then switches to the camera view.</p></li>
@@ -425,22 +428,22 @@ arecord -d 3 -f S16_LE -r 16000 ~/t.wav &amp;&amp; aplay ~/t.wav</pre><button ty
       <div class="code"><pre>nano .env</pre><button type="button">Copy</button></div>
       <div class="code"><pre>SERVO_SPEED=200
 TRACK_MODE=predictive</pre><button type="button">Copy</button></div>
-      <p>Save with Ctrl+O, Enter, then Ctrl+X. The bot reads this file itself every time it starts, so there is nothing to run after editing. Stop the autostart service while you test (<code>sudo systemctl stop pidemo</code>), then watch the live log:</p>
-      <div class="code"><pre>DEBUG=1 .venv/bin/pidemo</pre><button type="button">Copy</button></div>
+      <p>Save with Ctrl+O, Enter, then Ctrl+X. The bot reads this file itself every time it starts, so there is nothing to run after editing. Stop the autostart service while you test (<code>sudo systemctl stop thecoderbot</code>), then watch the live log:</p>
+      <div class="code"><pre>DEBUG=1 .venv/bin/thecoderbot</pre><button type="button">Copy</button></div>
       <div class="expect"><b>Expect</b><span>As you walk in front of the camera the head follows you smoothly. The log shows <code>[track] ... face checks/s</code> at about 10 or more, and <code>direction flipped 0x</code> on each move line. If you step out of view for 3 seconds the head swings back to the middle. A new face has to be seen a few times in a row before the head turns toward it, so it won't jump at shadows.</span></div>
       <div class="expect bad"><b>If not</b><span>Head turns away from you: set <code>TRACK_INVERT=1</code>. It buzzes or overshoots: set <code>TRACK_GAIN=0.4</code>. It feels slow: <code>TRACK_GAIN=0.6</code>. It loses you at the edges or when you stand far back: set <code>PREVIEW_FPS=5</code> and stay within about 2 metres, with light on your face. The head turns toward something that isn't a person: tell your Coder School contact the <code>new face at</code> lines from the log. Any change goes in <code>.env</code> as a new line, then restart the bot.</span></div>
       <p><b style="color:var(--ink)">How far it turns.</b> The SG90 only turns about 180 degrees, so the bot keeps the head between 20 and 160 degrees (90 is straight ahead). If you stand further out than that, the screen shows an amber "I can't turn any further!" banner. To check your mount allows a wider turn, run <code>.venv/bin/python scripts/servo_test.py range</code> and watch the horn: widen <code>TRACK_MIN_ANGLE</code> and <code>TRACK_MAX_ANGLE</code> in <code>.env</code> only if nothing hits a stop.</p>
-      <p>Other settings, the measuring tools (<code>scripts/track_diag.py</code>) and troubleshooting are listed in <code>docs/HARDWARE.md</code> in the PiDemo folder.</p>
+      <p>Other settings, the measuring tools (<code>scripts/track_diag.py</code>) and troubleshooting are listed in <code>docs/HARDWARE.md</code> in the thecoderbot-pi folder.</p>
       <div class="note"><strong>Orange outline on the camera view?</strong> That is the bot noticing something QR-like it cannot read, such as a pattern in the background. It turns green when a code is read properly. It is harmless.</div>
     </div>
 
     <div class="panel stack" id="t-auto">
       <h3>Start automatically</h3>
-      <div class="code"><pre>sudo cp scripts/pidemo.service /etc/systemd/system/
-sudo systemctl enable --now pidemo
+      <div class="code"><pre>sudo cp scripts/thecoderbot.service /etc/systemd/system/
+sudo systemctl enable --now thecoderbot
 sudo reboot</pre><button type="button">Copy</button></div>
       <div class="expect"><b>Expect</b><span>After the reboot, the bot comes up on its own and shows the camera view within about a minute.</span></div>
-      <div class="expect bad"><b>If not</b><span>Run <code>journalctl -u pidemo -n 50</code> to see what it reported. If you did not use the user <code>pi</code>, edit the paths inside the service file first.</span></div>
+      <div class="expect bad"><b>If not</b><span>Run <code>journalctl -u thecoderbot -n 50</code> to see what it reported. If you did not use the user <code>pi</code>, edit the paths inside the service file first.</span></div>
     </div>
     <div class="note"><strong>All tests passing?</strong> Mount the Pi inside the bot's body on small standoffs, with the wires running to the screen and servo, and leave airflow around it. Power off first, and check the camera ribbon and every jumper are still seated afterward.</div>
 
@@ -469,11 +472,8 @@ sudo reboot</pre><button type="button">Copy</button></div>
   <div class="ideas">
     <div class="idea wide">
       <div class="tag">Edit the code with AI</div>
-      <h3>Use an AI coding assistant on the Pi</h3>
-      <p>Describe a change in plain English and let the assistant edit the bot's code, run the tests and explain what it did. There are two ways to set this up.</p>
-      <p><b style="color:var(--ink)">From your own computer (easiest).</b> Install Visual Studio Code with the Remote - SSH extension, connect to <code>pi@raspberrypi.local</code>, and open the <code>PiDemo</code> folder. GitHub Copilot or Claude then runs in your editor while the files stay on the Pi, so the Pi does the minimum work.</p>
-      <p><b style="color:var(--ink)">On the Pi itself.</b> Install Claude Code or VS Code directly on the Pi's 64-bit OS, then open a terminal in <code>PiDemo</code> and run it there. Ask it things like "make the greeting friendlier" or "explain how face tracking works". A 4GB Pi can do this, though large projects will feel slow.</p>
-      <p>Whichever you pick, change the bot on a copy first (<code>git checkout -b my-changes</code>) so you can always return to the version that worked.</p>
+      <h3>Describe a change, let an AI make it</h3>
+      <p>An AI coding assistant can fix problems with your bot and add features you ask for in plain English. Step 8 below shows both ways to set it up.</p>
     </div>
     <div class="idea">
       <div class="tag">Personality</div>
@@ -483,15 +483,15 @@ sudo reboot</pre><button type="button">Copy</button></div>
     <div class="idea">
       <div class="tag">Knowledge</div>
       <h3>Teach it about your school</h3>
-      <p>Everything the bot is told before it talks lives in one plain text file, <code>bot_prompt.txt</code> in the PiDemo folder. Add your class lineup, hours, prices and summer camps there so it can answer the questions parents actually ask at the front desk.</p>
-      <div class="code"><pre>nano ~/PiDemo/bot_prompt.txt</pre><button type="button">Copy</button></div>
+      <p>Everything the bot is told before it talks lives in one plain text file, <code>bot_prompt.txt</code> in the thecoderbot-pi folder. Add your class lineup, hours, prices and summer camps there so it can answer the questions parents actually ask at the front desk.</p>
+      <div class="code"><pre>nano ~/thecoderbot-pi/bot_prompt.txt</pre><button type="button">Copy</button></div>
       <ul class="plain">
         <li>Lines starting with <code>#</code> are notes for you and are never sent to the bot. The notes at the top list the placeholders: <code>{bot}</code>, <code>{name}</code>, <code>{next_class}</code>, <code>{now}</code> and <code>{place}</code>. Keep them spelled exactly, curly braces included. The bot fills them in for each student.</li>
         <li>Add facts under "About the school". The bot is told to state only facts written there, so anything you leave out it will pass to a Code Coach.</li>
         <li>Save with Ctrl+O, Enter, then Ctrl+X. <b>No restart needed:</b> the next question the bot answers uses your changes.</li>
-        <li>Keep the "Rules" lines (short spoken replies, no personal info, "Code Coaches") unless you have a reason to change them. The bot also always knows it cannot look things up on the internet, and you can't turn that off from this file.</li>
+        <li>Keep the "Rules" lines (short spoken replies, no personal info, "Code Coaches") unless you have a reason to change them. Whether it can search the internet is not set in this file. That depends on your Google key (see "Get a Google API key") and the <code>LLM_SEARCH</code> setting.</li>
       </ul>
-      <div class="expect bad"><b>If it goes wrong</b><span>The bot talks oddly after an edit: put the original back with <code>cd ~/PiDemo &amp;&amp; git checkout bot_prompt.txt</code>. If the file is deleted or empty, the bot says so in its log and uses a very short generic prompt, so it still works.</span></div>
+      <div class="expect bad"><b>If it goes wrong</b><span>The bot talks oddly after an edit: put the original back with <code>cd ~/thecoderbot-pi &amp;&amp; git checkout bot_prompt.txt</code>. If the file is deleted or empty, the bot says so in its log and uses a very short generic prompt, so it still works.</span></div>
     </div>
     <div class="idea">
       <div class="tag">Hardware</div>
@@ -512,6 +512,56 @@ sudo reboot</pre><button type="button">Copy</button></div>
       <div class="tag">Enclosure</div>
       <h3>Print a proper body</h3>
       <p>Replace the cardboard with a 3D-printed housing that hides the wiring, holds the servo firmly and protects the screen.</p>
+    </div>
+  </div>
+</section>
+
+<section id="ai">
+  <div class="sec-head">
+    <div class="eyebrow">Step 8</div>
+    <h2>Use AI with the bot</h2>
+    <p>An AI coding assistant can read this project, find out why something isn't working, and make the changes you ask for. Use it two ways: to <b>debug</b> the bot you built, and to <b>improve, fork or build on it</b>, for example in a class where students add their own features. Pick whichever option fits your setup.</p>
+  </div>
+  <div class="stack">
+    <div class="panel stack">
+      <h3>Option 1: AI on your own computer, then sync to the Pi</h3>
+      <p>Best when you already use Claude Code, Cursor or a similar tool on a PC or Mac. The AI edits a copy of the code on your computer, and you send the result to the Pi when you want to try it.</p>
+      <ol class="steps">
+        <li><span class="hd">Clone the project to your computer</span>
+          <div class="code"><pre>git clone https://github.com/theCoderSchool/thecoderbot-pi.git
+cd thecoderbot-pi</pre><button type="button">Copy</button></div>
+          <p>Open that folder in Claude Code, Cursor or your tool of choice.</p></li>
+        <li><span class="hd">Ask the AI to change or fix something</span>
+          <p>For example: "Make the greeting friendlier", "The head turns too slowly, why?", or "Add a button that starts a chat without a QR code". For a bug, paste in what the bot printed, which you can see with <code>journalctl -u thecoderbot -n 50</code> on the Pi.</p></li>
+        <li><span class="hd">Send your changes to the Pi</span>
+          <div class="code"><pre>rsync -av --exclude .git --exclude .venv --exclude .env --exclude models --exclude piper --exclude __pycache__ \
+  ./ pi@raspberrypi.local:~/thecoderbot-pi/</pre><button type="button">Copy</button></div>
+          <p>Run this from the <code>thecoderbot-pi</code> folder on your computer. Use the hostname you chose in the imager if it isn't <code>raspberrypi</code>. The <code>--exclude</code> lines matter: they keep the Pi's own <code>.env</code> (your settings and Google key), its Python environment and its downloaded voice and speech models from being overwritten.</p></li>
+        <li><span class="hd">Restart the bot and try it</span>
+          <div class="code"><pre>ssh pi@raspberrypi.local "sudo systemctl restart thecoderbot"</pre><button type="button">Copy</button></div>
+          <p>Changes to <code>bot_prompt.txt</code> need no restart. If the bot runs from a terminal instead of the service, stop it with Ctrl+C and start it again.</p></li>
+      </ol>
+      <div class="note"><strong>Tip:</strong> sending files is one way, from your computer to the Pi. Edit on your computer only, or the next sync will overwrite what you changed on the Pi.</div>
+    </div>
+
+    <div class="panel stack">
+      <h3>Option 2: AI directly on the Pi</h3>
+      <p>Best when you only have the Pi, or want to experiment where the hardware is. Install the AI tool of your choice on the Pi's 64-bit OS. A command-line (CLI) assistant is enough, and it is the lightest choice. Follow the tool's own install instructions, then run it inside the project:</p>
+      <div class="code"><pre>cd ~/thecoderbot-pi
+git checkout -b my-changes
+&lt;start your AI tool here&gt;</pre><button type="button">Copy</button></div>
+      <p>Ask it the same things as in Option 1, and it edits the files on the Pi directly. After a change, restart the bot with <code>sudo systemctl restart thecoderbot</code>. A 4GB Pi can run a CLI assistant, though it works more slowly than a laptop, and it needs the Wi-Fi to reach the AI service.</p>
+    </div>
+
+    <div class="panel stack">
+      <h3>For either option</h3>
+      <ul class="plain">
+        <li><b>Keep a way back.</b> Work on a branch (<code>git checkout -b my-changes</code>) so you can return to the version that worked with <code>git checkout main</code>.</li>
+        <li><b>Debugging:</b> give the AI the symptom and the log. Say what you expected, what happened, and which parts you have connected.</li>
+        <li><b>Building on it:</b> students can fork the repository and ask the AI to explain a piece first ("how does a QR scan become a greeting?"), then change one step. Have them test on the real bot after each change.</li>
+        <li><b>Keep secrets out.</b> Don't paste your Google API key or Pike13 login into an AI chat. The key lives only in the Pi's <code>.env</code> file and the setup page.</li>
+        <li><b>Check what it did.</b> Read the AI's changes before you run them, particularly anything touching the servo or the wiring settings.</li>
+      </ul>
     </div>
   </div>
 </section>
@@ -539,7 +589,7 @@ sudo reboot</pre><button type="button">Copy</button></div>
     ["Computer with an SD card reader","","To write the operating system to the card."],
     ["Wi-Fi name and password","","Or an Ethernet cable to the router."],
     ["Pike13 manager login for your location","","Used once, when pairing the bot."],
-    ["Google API key with billing enabled","","Pays for the bot's answers. Set a budget cap."],
+    ["Google API key from Google AI Studio","","Free tier works but can't search the internet. Paid (pre-pay $5) is recommended."],
     ["Cardboard or 3D-printed head","","Holds the camera on the servo horn."],
     ["Standoffs or a small mount for the Pi","","The Pi sits inside the bot's body. The case from the Pi kit is not used."],
     ["Way to reach the servo's wires and the second adapter","","A cut-open USB cable or a small power breakout board."]

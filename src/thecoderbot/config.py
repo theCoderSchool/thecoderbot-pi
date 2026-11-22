@@ -10,10 +10,11 @@ except ImportError:  # dotenv optional
 
 @dataclass
 class Config:
-    server_url: str = "https://server.thecoderschool.com/pidemo"
+    server_url: str = "https://server.thecoderschool.com/thecoderbot"
     state_path: str = ""
     google_key: str = ""          # optional override (dev); normally delivered at pairing
     llm_model: str = "gemini-3.5-flash-lite"
+    llm_search: bool = True       # let the bot search the internet (Grounding with Google Search) for current facts
     bot_name: str = "the Coder Bot"
     servo_gpio: int = 12
     servo_speed: float = 90.0     # degrees/second the head glides at (higher = snappier, less smooth)
@@ -54,9 +55,10 @@ class Config:
         e = os.environ.get
         return cls(
             server_url=e("SERVER_URL", cls.server_url).rstrip("/"),
-            state_path=e("PIDEMO_STATE", os.path.expanduser("~/.pidemo/state.json")),
+            state_path=e("THECODERBOT_STATE", os.path.expanduser("~/.thecoderbot/state.json")),
             google_key=e("GOOGLE_API_KEY", ""),
             llm_model=e("LLM_MODEL", cls.llm_model),
+            llm_search=e("LLM_SEARCH", "1") == "1",
             bot_name=e("BOT_NAME", "the Coder Bot"),
             servo_gpio=int(e("SERVO_GPIO", "12")),
             servo_speed=float(e("SERVO_SPEED", "90")),
@@ -90,6 +92,6 @@ class Config:
             track_wait=float(e("TRACK_WAIT", "0.3")),
             preview=e("PREVIEW", "1") == "1",
             preview_fps=float(e("PREVIEW_FPS", "8")),
-            preview_path=e("PREVIEW_PATH", os.path.expanduser("~/.pidemo/preview.png")
+            preview_path=e("PREVIEW_PATH", os.path.expanduser("~/.thecoderbot/preview.png")
                            if e("DEV_MODE", "0") == "1" else ""),
         )
