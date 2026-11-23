@@ -328,7 +328,8 @@ def main():
                 if student is None:
                     if cfg.debug and "debug" not in server.last_lookup:
                         print("[debug] for Pike13 details add 'debug' => true to the server's thecoderbot_config.php")
-                    display.show("Hmm", "I don't know that code")
+                    # the card may simply belong to a different location than the one this bot is logged in to
+                    display.show("Hmm", "I don't know that code", f"Is this card from {place()}?" if place() else "")
                     time.sleep(3)
                     idle_screen()
                     continue
