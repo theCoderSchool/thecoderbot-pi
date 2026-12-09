@@ -7,3 +7,6 @@ models/
 .pytest_cache/
 .DS_Store
 .thecoderbot/
+
+# scratch CAD check renders
+cad/*_chk.png

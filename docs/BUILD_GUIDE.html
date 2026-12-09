@@ -142,8 +142,8 @@ footer{margin-top:56px;padding-block:24px 48px;border-top:1px solid var(--line);
     <h1>Coder Bot Build Guide</h1>
     <p class="lede">A front-desk robot that greets students by name when they show their Pike13 QR code, follows them with its head, and answers spoken questions. This guide covers what is in the box, how to put it together, and how to check each part works.</p>
     <div class="chips">
-      <span class="chip draft">Draft v0.1</span>
-      <span class="chip">About 2 hours</span>
+      <span class="chip draft">Draft v0.3</span>
+      <span class="chip">About 2 to 6 hours</span>
       <span class="chip">No soldering</span>
     </div>
   </div>
@@ -183,7 +183,7 @@ footer{margin-top:56px;padding-block:24px 48px;border-top:1px solid var(--line);
   <div class="sec-head">
     <div class="eyebrow">Step 2</div>
     <h2>Before you start</h2>
-    <p>Two things take a few minutes and are easier to do before the hardware is on the desk.</p>
+    <p>Two setup jobs happen on your computer, not on the robot. Do them first, before you start assembling.</p>
   </div>
   <div class="stack">
     <div class="panel stack">
@@ -191,7 +191,7 @@ footer{margin-top:56px;padding-block:24px 48px;border-top:1px solid var(--line);
       <ol class="steps">
         <li><span class="hd">Open Raspberry Pi Imager on your computer</span><p>Download it from raspberrypi.com/software.</p></li>
         <li><span class="hd">Choose Raspberry Pi 4 and Raspberry Pi OS (64-bit)</span><p>Choose the recommended version. The install script works on the current release (Trixie) and the previous one (Bookworm).</p></li>
-        <li><span class="hd">Open the settings (gear icon) before writing</span><p>Set the username to <code>pi</code>, choose a password, enter the school Wi-Fi, and turn on SSH. The autostart file assumes the user is <code>pi</code>.</p></li>
+        <li><span class="hd">Open the settings (gear icon) before writing</span><p>Set the username to <code>pi</code>, choose a password, enter the school Wi-Fi, and turn on SSH. The autostart file assumes the user is <code>pi</code>. <b>Pick a password that is easy to type.</b> You will type it many times while building and testing, and nothing shows on screen as you type it. Use something short and memorable rather than a long random one, and do not reuse a password from anywhere important.</p></li>
         <li><span class="hd">Write the card, put it in the Pi, and leave the Pi unplugged</span><p>You will power it on after assembly.</p></li>
       </ol>
     </div>
@@ -213,21 +213,32 @@ footer{margin-top:56px;padding-block:24px 48px;border-top:1px solid var(--line);
   </div>
   <div class="stack">
 
-    <div class="note"><strong>Skip the case that came with the Pi.</strong> The screen and servo plug into the header pins on top of the board, and a closed case has no way to let those wires out. Metal cases such as the aluminum ones in starter kits also weaken Wi-Fi, and their fan can use the same 5V pin as the servo, so leave the fan unplugged. Keep the Pi out of the case. The robot's own body is its enclosure. The heat sinks from the kit are still worth fitting. You do that in Step 6, just before the full test.</div>
+    <div class="note"><strong>Skip the case that came with the Pi.</strong> The screen and servo plug into the header pins on top of the board, and a closed case has no way to let those wires out. Metal cases such as the aluminum ones in starter kits also weaken Wi-Fi, and their fan can use the same 5V pin as the servo, so leave the fan unplugged. Keep the Pi out of the case. The robot's own body is its enclosure. The heat sinks from the kit are still worth fitting, and the easiest time is right now, while the Pi is unplugged. That is the next panel.</div>
 
     <div class="panel stack">
       <h3>Attach the camera</h3>
       <ol class="steps">
-        <li><span class="hd">Lift the black tab on the CAMERA port</span><p>It is the flat port between the HDMI ports and the audio jack. It is labelled CAMERA. The one marked DISPLAY is not the right one.</p></li>
-        <li><span class="hd">Slide the ribbon in, then press the tab down</span><p>The blue side of the ribbon faces the Ethernet port. The ribbon should sit straight and not pull out when you tug lightly.</p></li>
+        <li><span class="hd">Find the CAMERA port</span><p>It is the flat port between the HDMI ports and the audio jack. It is labelled CAMERA. The one marked DISPLAY is not the right one.</p></li>
+        <li><span class="hd">Slide the ribbon into the slot</span><p>The blue side of the ribbon faces the Ethernet port. The ribbon should sit straight and not pull out when you tug lightly.</p></li>
       </ol>
+    </div>
+
+    <div class="panel stack" id="t-heat">
+      <h3>Stick on the heat sinks</h3>
+      <p>Without a case or fan the Pi gets hot when it runs the whole bot. The small heat sinks that came with your Pi kit fix that. The pads are sticky, so do this now, while the Pi is unplugged.</p>
+      <ol class="steps">
+        <li><span class="hd">Peel the film off the underside of each heat sink</span></li>
+        <li><span class="hd">Press the biggest one onto the large square processor chip</span><p>It is the one with the silver metal top. Hold it down for a few seconds. Once the pad touches the chip, don't slide it around.</p></li>
+        <li><span class="hd">Press the next one onto the flat black rectangle beside it</span><p>That is the memory chip. If your kit has a third heat sink, it goes on the small black square near the USB and Ethernet ports. Do not cover the silver Wi-Fi shield near the GPIO pins.</p></li>
+      </ol>
+      <p>You check the temperature later, in Step 6, after the whole bot has run for a few minutes.</p>
     </div>
 
     <div class="panel stack">
       <h3>Power on</h3>
       <ol class="steps">
         <li><span class="hd">Put the SD card into the slot on the underside of the Pi</span></li>
-        <li><span class="hd">Plug in the Pi's own power adapter</span><p>Leave the screen, servo, speakerphone and the second 5V adapter disconnected for now.</p></li>
+        <li><span class="hd">Plug in the Pi's own power adapter</span><p>Leave the screen, servo and speakerphone disconnected for now.</p></li>
         <li><span class="hd">Wait about 2 minutes</span><p>The green light flickers while the Pi starts up, then settles. The first start takes longer than later ones.</p></li>
       </ol>
     </div>
@@ -278,14 +289,25 @@ footer{margin-top:56px;padding-block:24px 48px;border-top:1px solid var(--line);
       <ol class="steps">
         <li><span class="hd">Update the system</span>
           <div class="code"><pre>sudo apt update &amp;&amp; sudo apt full-upgrade -y</pre><button type="button">Copy</button></div>
-          <p>This can take several minutes the first time.</p></li>
+          <p><code>apt</code> is the Pi's package manager, like an app store you use by typing. Software on the Pi comes as packages: libraries, drivers and tools. <code>apt update</code> downloads the latest list of what is available. <code>apt full-upgrade</code> then installs newer versions of everything already on the Pi, including security fixes. <code>sudo</code> runs the command as the administrator, and <code>-y</code> answers "yes" to the questions for you. We do this first so the bot's software installs onto an up-to-date system.</p>
+          <p>This needs the Pi to be online, and can take several minutes the first time. Lots of text scrolls past, which is normal. It is finished when the <code>pi@raspberrypi:~ $</code> prompt comes back. If a pink or blue screen asks about restarting services, press Return to accept the default.</p></li>
         <li><span class="hd">Download the bot software</span>
           <div class="code"><pre>git clone https://github.com/theCoderSchool/thecoderbot-pi.git
-cd thecoderbot-pi</pre><button type="button">Copy</button></div></li>
+cd thecoderbot-pi</pre><button type="button">Copy</button></div>
+          <p><code>git clone</code> copies the bot's code from GitHub into a new folder called <code>thecoderbot-pi</code> in the Pi's home folder. <code>cd</code> ("change directory") moves you into that folder. Every command from here on is run from inside it.</p></li>
         <li><span class="hd">Run the installer</span>
           <div class="code"><pre>./scripts/install_pi.sh</pre><button type="button">Copy</button></div>
-          <p>It installs the camera, audio and servo packages, turns on the screen interface (SPI) and the servo's hardware PWM, and downloads an offline speech model. This takes several minutes.</p></li>
-        <li><span class="hd">Restart the Pi</span><p>This restart is required: the servo setting only takes effect after a reboot.</p>
+          <p>This script does the setup that is the same on every bot, so you don't have to. In order, it:</p>
+          <ul>
+            <li>installs the packages the bot needs through <code>apt</code>: the camera library, OpenCV (finds faces and QR codes), the servo libraries, <code>espeak-ng</code> (a backup voice) and audio tools;</li>
+            <li>turns on the SPI interface, which is how the Pi talks to the screen;</li>
+            <li>adds a line to the Pi's boot settings that enables hardware PWM on pin 12, which keeps the servo smooth;</li>
+            <li>creates a Python virtual environment called <code>.venv</code> (a private box for the bot's Python packages, so they don't mix with the system's) and installs the bot into it;</li>
+            <li>downloads an offline speech-recognition model and the Piper voice into the <code>models</code> folder;</li>
+            <li>copies <code>.env.example</code> to <code>.env</code>, the settings file you edit later.</li>
+          </ul>
+          <p>This takes several minutes, most of it downloading. It is finished when it prints <code>Done.</code> If it stops with an error, check the Pi is online and run the same command again. It skips anything already done.</p></li>
+        <li><span class="hd">Restart the Pi</span><p>This restart is required: the servo setting only takes effect after a reboot. Your SSH connection will drop. Wait about a minute, then connect again as in Step 4 and run <code>cd thecoderbot-pi</code>.</p>
           <div class="code"><pre>sudo reboot</pre><button type="button">Copy</button></div></li>
       </ol>
     </div>
@@ -317,7 +339,7 @@ rpicam-still -o ~/test.jpg</pre><button type="button">Copy</button></div>
 
     <div class="panel stack">
       <h3>Wire the screen and servo</h3>
-      <p><b>Unplug the Pi's power first.</b> Both connect to the Pi's 40-pin header. Hold the Pi with the header along the top edge. Pin 1 is the top-left pin, the corner nearest the SD card slot. Odd pins run down the left column, even pins down the right.</p>
+      <p><b>Unplug the Pi's power first.</b> Both connect to the Pi's 40-pin header: the screen has its own eight wires attached, and the servo uses three jumper wires. Hold the Pi with the header along the top edge. Pin 1 is the top-left pin, the corner nearest the SD card slot. Odd pins run down the left column, even pins down the right.</p>
       <div class="wiring">
         <div>
           <svg class="pins" id="pinmap" role="img" aria-label="Raspberry Pi 40-pin header with the ten used pins labelled"></svg>
@@ -329,7 +351,7 @@ rpicam-still -o ~/test.jpg</pre><button type="button">Copy</button></div>
           </div>
         </div>
         <div class="stack">
-          <h3>Waveshare 2" LCD</h3>
+          <h3>Waveshare 2" LCD (its own 8 wires)</h3>
           <div class="tablewrap"><table>
             <tr><th>LCD pin</th><th>Pi pin</th><th>Pi name</th></tr>
             <tr><td class="m">VCC</td><td class="m">1</td><td>3.3V</td></tr>
@@ -345,32 +367,35 @@ rpicam-still -o ~/test.jpg</pre><button type="button">Copy</button></div>
           <div class="tablewrap"><table>
             <tr><th>Servo wire</th><th>Goes to</th></tr>
             <tr><td><i class="dot" style="background:#E08A00"></i>Orange / yellow</td><td class="m">Pi pin 32 (GPIO12)</td></tr>
-            <tr><td><i class="dot" style="background:#C2392B"></i>Red</td><td>Second 5V adapter, <b>not</b> the Pi</td></tr>
-            <tr><td><i class="dot" style="background:#6B4A2B"></i>Brown</td><td>Second adapter ground <b>and</b> a Pi ground pin (pin 9 works)</td></tr>
+            <tr><td><i class="dot" style="background:#C2392B"></i>Red</td><td class="m">Pi pin 4 (5V)</td></tr>
+            <tr><td><i class="dot" style="background:#6B4A2B"></i>Brown</td><td class="m">Pi pin 9 (ground)</td></tr>
           </table></div>
         </div>
       </div>
-      <div class="note"><strong>Power the servo from its own 5V supply.</strong> The servo draws a burst of current when it moves. Taking that from the Pi's 5V pin can drop the voltage and reboot the Pi. The brown wire must also reach a Pi ground pin so both supplies share a common ground.</div>
+      <div class="note"><strong>The servo runs straight off the Pi.</strong> An SG90 is small enough to take its power from the Pi's 5V pin, so it needs just three jumper wires and no second power supply. Use the Pi's own power adapter that came in the kit, since a weak charger can sag when the servo moves. Step 6 has a power check that tells you if it does.</div>
       <ol class="steps">
-        <li><span class="hd">Connect the eight LCD wires</span><p>Use the table above. Double-check VCC goes to <b>3.3V (pin 1)</b>, not 5V.</p></li>
-        <li><span class="hd">Connect the servo signal wire to pin 32</span><p>Then connect red to the second adapter's 5V output and brown to its ground, with a second brown-side jumper to Pi pin 9. Pin 32 is one of the Pi's two hardware PWM pins, which is what keeps the servo smooth.</p></li>
-        <li><span class="hd">Leave the second adapter unplugged for now</span><p>You plug it in for the servo test below.</p></li>
+        <li><span class="hd">Connect the eight screen wires</span><p>The screen has eight wires attached, each labelled with its pin name. Push each one onto the Pi pin in the table above. You do not need jumper wires for the screen. Double-check VCC goes to <b>3.3V (pin 1)</b>, not 5V.</p></li>
+        <li><span class="hd">Connect the three servo wires</span><p>The servo's wires end in one plug, which cannot reach the Pi's separate pins directly. Plug one jumper wire into each of the three holes of the servo's plug, then connect the other ends to the Pi: orange or yellow (signal) to <b>pin 32</b>, red to <b>pin 4</b> (5V) and brown to <b>pin 9</b> (ground). Pin 32 is one of the Pi's two hardware PWM pins, which is what keeps the servo smooth. Keep the red wire away from the LCD's 3.3V on pin 1.</p></li>
       </ol>
     </div>
 
     <div class="panel stack">
       <h3>Plug in the speakerphone</h3>
       <ol class="steps">
-        <li><span class="hd">Plug the NUROUM A05U into a USB port on the Pi</span><p>It is both the microphone and the speaker. No other audio wiring is needed.</p></li>
+        <li><span class="hd">Plug the USB speakerphone into a USB port on the Pi</span><p>The kit uses a NUROUM A05U, but any similar USB speakerphone works. It is both the microphone and the speaker. No other audio wiring is needed.</p></li>
       </ol>
     </div>
 
     <div class="panel stack">
-      <h3>Mount the head</h3>
+      <h3>Build and mount the head</h3>
+      <p>We recommend a hand-cut foamboard or cardboard body held together with tape. It looks home-made on purpose, which makes it easier for kids to see how it works, and it is far quicker than printing. A 3D-printed body is also possible (see the box below).</p>
       <ol class="steps">
-        <li><span class="hd">Attach the camera to the servo horn</span><p>Use a 3D-printed or cardboard head. The camera must turn with the servo, since the bot steers by watching where the face moves in the picture.</p></li>
-        <li><span class="hd">Keep the screen fixed on the body</span><p>Make sure the head can turn side to side without pulling the camera ribbon tight.</p></li>
+        <li><span class="hd">Cut the head from foamboard or cardboard</span><p>Cut out a head shape and then a small window in it, sized so the camera's lens pokes through. Tape the camera behind the window. The camera must turn with the head, since the bot steers by watching where the face moves in the picture.</p></li>
+        <li><span class="hd">Attach the servo horn to the head</span><p>Fix the horn to the back of the head with tape or hot glue. The servo turns the horn, and the horn turns the whole head.</p></li>
+        <li><span class="hd">Cut a window in the body for the screen</span><p>Make the body from foamboard or cardboard. Cut a window so the screen pokes through the front, and keep the screen fixed to the body so it does not turn with the head.</p></li>
+        <li><span class="hd">Check the head can turn</span><p>Turn the head by hand side to side. It must move freely without pulling the camera ribbon tight or catching on the screen.</p></li>
       </ol>
+      <div class="note"><strong>Prefer a 3D-printed body?</strong> The print files are in the <code>cad</code> folder of the bot's GitHub project: <a href="https://github.com/theCoderSchool/thecoderbot-pi/tree/main/cad" target="_blank" rel="noopener">github.com/theCoderSchool/thecoderbot-pi/tree/main/cad</a>. The ready-to-print files are in <code>cad/stl</code>: <code>body_left.stl</code>, <code>body_right.stl</code>, <code>head_cap.stl</code> and <code>head_face.stl</code>. The <code>.scad</code> files are the editable design, and <code>assembly.png</code> shows how the parts fit. Printing is slower and takes more trial and error, so we suggest foamboard first.</div>
     </div>
 
 
@@ -391,23 +416,10 @@ arecord -d 3 -f S16_LE -r 16000 ~/t.wav &amp;&amp; aplay ~/t.wav</pre><button ty
 
     <div class="panel stack" id="t-servo">
       <h3>Servo</h3>
-      <p>Plug in the second 5V adapter. Then:</p>
+      <p>Make sure the servo is plugged into the Pi as above, then:</p>
       <div class="code"><pre>.venv/bin/python scripts/servo_test.py</pre><button type="button">Copy</button></div>
       <div class="expect"><b>Expect</b><span>The script prints <code>Using: HardwarePwmServo</code>, then the horn makes big moves, holding still at each spot and returning to the same place, and finally takes small 1-degree steps. Look at the end for the power check: it should report no under-voltage.</span></div>
-      <div class="expect bad"><b>If not</b><span>Nothing moves or it says <code>hardware PWM not available</code>: check the signal wire is on pin 32, run <code>grep pwm /boot/firmware/config.txt</code> (it should show <code>dtoverlay=pwm,pin=12,func=4</code>; if not, add it with <code>echo "dtoverlay=pwm,pin=12,func=4" | sudo tee -a /boot/firmware/config.txt</code>), then reboot. Still nothing: confirm the red wire has 5V and the brown wire reaches both the adapter ground and Pi pin 9. Pi reboots or the power check reports under-voltage: the servo is drawing power from the Pi, so recheck the red wire. A small tremble at rest is normal. A strong buzz or shake is not, so tell your Coder School contact.</span></div>
-    </div>
-
-    <div class="panel stack" id="t-heat">
-      <h3>Stick on the heat sinks</h3>
-      <p>The whole bot is the first test that keeps the Pi busy for a while, and without a case or fan it gets hot. The small heat sinks that came with your Pi kit fix that. They are harmless and the pads are sticky, so do this once the parts above have passed and the Pi is powered off.</p>
-      <ol class="steps">
-        <li><span class="hd">Shut down and unplug the power</span><p>Run <code>sudo shutdown now</code>, wait for the green light to stop, then unplug the adapter.</p></li>
-        <li><span class="hd">Peel the film off the underside of each heat sink</span></li>
-        <li><span class="hd">Press the biggest one onto the large square processor chip</span><p>It is the one with the silver metal top. Hold it down for a few seconds. Once the pad touches the chip, don't slide it around.</p></li>
-        <li><span class="hd">Press the next one onto the flat black rectangle beside it</span><p>That is the memory chip. If your kit has a third heat sink, it goes on the small black square near the USB and Ethernet ports. Do not cover the silver Wi-Fi shield near the GPIO pins.</p></li>
-        <li><span class="hd">Plug the power back in and wait for the Pi to start</span></li>
-      </ol>
-      <div class="expect"><b>Check</b><span>After the bot has run for a few minutes, <code>vcgencmd measure_temp</code> should read under 70&deg;C and <code>vcgencmd get_throttled</code> should print <code>throttled=0x0</code>.</span></div>
+      <div class="expect bad"><b>If not</b><span>Nothing moves or it says <code>hardware PWM not available</code>: check the signal wire is on pin 32, run <code>grep pwm /boot/firmware/config.txt</code> (it should show <code>dtoverlay=pwm,pin=12,func=4</code>; if not, add it with <code>echo "dtoverlay=pwm,pin=12,func=4" | sudo tee -a /boot/firmware/config.txt</code>), then reboot. Still nothing: confirm the red wire is on pin 4 and the brown wire is on pin 9. Pi reboots or the power check reports under-voltage: the Pi's power supply is too weak. Use the adapter from the kit, and try a different USB-C cable. A small tremble at rest is normal. A strong buzz or shake is not, so tell your Coder School contact.</span></div>
     </div>
 
     <div class="panel stack" id="t-run">
@@ -420,6 +432,13 @@ arecord -d 3 -f S16_LE -r 16000 ~/t.wav &amp;&amp; aplay ~/t.wav</pre><button ty
         <li><span class="hd">Ask it a question out loud</span><p>You should hear a spoken answer a few seconds later. The eyes look up and show "Thinking..." with blinking dots while it thinks, and narrow slightly while it speaks. The camera isn't used during the chat. When the student stays quiet for a minute, the head swings back to the middle and the camera view returns. To keep the camera view and a following head during chats instead, set <code>CHAT_FACE=0</code> in <code>.env</code>.</p></li>
       </ol>
       <div class="note"><strong>Privacy:</strong> the bot only receives a student's first name and next class. It never stores your Pike13 login. A manager can disconnect the bot or change the Google key at any time from the same setup page.</div>
+    </div>
+
+    <div class="panel stack" id="t-temp">
+      <h3>Check the temperature</h3>
+      <div class="code"><pre>vcgencmd measure_temp
+vcgencmd get_throttled</pre><button type="button">Copy</button></div>
+      <div class="expect"><b>Expect</b><span>After the bot has run for a few minutes, the temperature should read under 70&deg;C and <code>get_throttled</code> should print <code>throttled=0x0</code>.</span></div>
     </div>
 
     <div class="panel stack" id="t-track">
@@ -445,7 +464,7 @@ sudo reboot</pre><button type="button">Copy</button></div>
       <div class="expect"><b>Expect</b><span>After the reboot, the bot comes up on its own and shows the camera view within about a minute.</span></div>
       <div class="expect bad"><b>If not</b><span>Run <code>journalctl -u thecoderbot -n 50</code> to see what it reported. If you did not use the user <code>pi</code>, edit the paths inside the service file first.</span></div>
     </div>
-    <div class="note"><strong>All tests passing?</strong> Mount the Pi inside the bot's body on small standoffs, with the wires running to the screen and servo, and leave airflow around it. Power off first, and check the camera ribbon and every jumper are still seated afterward.</div>
+    <div class="note"><strong>All tests passing?</strong> Put the Pi inside the bot's body, either in the optional Pi Robot Parts (the 3D-printed casing) or with no case at all, with the wires running to the screen and servo. Leave airflow around it. Power off first, and check the camera ribbon and every jumper are still seated afterward.</div>
 
     <div class="panel stack" id="t-ison">
       <h3>Leave it on, even when you're closed</h3>
@@ -511,7 +530,7 @@ sudo reboot</pre><button type="button">Copy</button></div>
     <div class="idea">
       <div class="tag">Enclosure</div>
       <h3>Print a proper body</h3>
-      <p>Replace the cardboard with a 3D-printed housing that hides the wiring, holds the servo firmly and protects the screen.</p>
+      <p>Replace the foamboard with a 3D-printed housing that hides the wiring, holds the servo firmly and protects the screen. The files are in the <code>cad</code> folder of the bot's GitHub project (<code>cad/stl</code> for the printable parts).</p>
     </div>
   </div>
 </section>
@@ -569,7 +588,7 @@ git checkout -b my-changes
 </main>
 
 <footer>
-  <div class="wrap">Coder Bot Build Guide · Draft v0.2 · The servo, camera and face-tracking steps have been run on a real Pi. The speaker, microphone and chat steps have not yet been run on a finished kit.</div>
+  <div class="wrap">Coder Bot Build Guide · Draft v0.3 · The servo, camera and face-tracking steps have been run on a real Pi. The speaker, microphone and chat steps have not yet been run on a finished kit.</div>
 </footer>
 
 <script>
@@ -577,22 +596,20 @@ git checkout -b my-changes
   var KIT=[
     ["Raspberry Pi 4 (4GB)","1","The computer. Everything runs on it."],
     ["microSD card","1","Holds the operating system and the bot software."],
-    ["5V power supply for the Pi","1","USB-C. Powers the Pi only."],
+    ["5V power supply for the Pi","1","USB-C. Powers the Pi and the servo."],
     ["Arducam 5MP camera (OV5647)","1","Reads QR codes and finds faces. Connects with a flat ribbon."],
     ["Waveshare 2\" LCD (ST7789, 240x320)","1","Shows the pairing code, camera view and greetings."],
-    ["NUROUM A05U USB speakerphone","1","Microphone and speaker in one."],
-    ["SG90 servo","1","Turns the head. Comes with horns and a screw."],
-    ["Dupont jumper wires","11+","Eight for the screen, three for the servo, plus one extra ground."],
-    ["Second 5V adapter","1","Powers the servo separately from the Pi."]
+    ["NUROUM A05U USB speakerphone (or equivalent)","1","Microphone and speaker in one. Any similar USB speakerphone works."],
+    ["SG90 servo","1","Turns the head. Comes with horns and a screw. Its three wires end in a single plug, so it needs the jumper wires below to split them onto the Pi's separate pins."],
+    ["Dupont jumper wires","3","Male-to-female. Plug the male ends into the servo's single plug and the female ends onto the Pi's pins. The screen has its own 8 wires, so it needs none."]
   ];
   var YOU=[
     ["Computer with an SD card reader","","To write the operating system to the card."],
     ["Wi-Fi name and password","","Or an Ethernet cable to the router."],
     ["Pike13 manager login for your location","","Used once, when pairing the bot."],
     ["Google API key from Google AI Studio","","Free tier works but can't search the internet. Paid (pre-pay $5) is recommended."],
-    ["Cardboard or 3D-printed head","","Holds the camera on the servo horn."],
-    ["Standoffs or a small mount for the Pi","","The Pi sits inside the bot's body. The case from the Pi kit is not used."],
-    ["Way to reach the servo's wires and the second adapter","","A cut-open USB cable or a small power breakout board."]
+    ["Foamboard or cardboard, tape and a craft knife","","For the head and body. We recommend foamboard."],
+    ["Pi Robot Parts (optional)","","A 3D-printed casing for the Pi, camera and screen that looks like a little bot. Without it, use no case. The case from the Pi kit is not used."]
   ];
   var TESTS=[
     ["Camera sees pictures","t-camera"],
@@ -657,7 +674,7 @@ git checkout -b my-changes
     20:"GND",21:"GPIO9",22:"GPIO25",23:"GPIO11",24:"GPIO8",25:"GND",26:"GPIO7",27:"ID_SD",28:"ID_SC",
     29:"GPIO5",30:"GND",31:"GPIO6",32:"GPIO12",33:"GPIO13",34:"GND",35:"GPIO19",36:"GPIO16",37:"GPIO26",
     38:"GPIO20",39:"GND",40:"GPIO21"};
-  var USED={1:["LCD VCC","pwr"],6:["LCD GND","gnd"],9:["servo GND","gnd"],32:["servo signal","io"],
+  var USED={1:["LCD VCC","pwr"],6:["LCD GND","gnd"],4:["servo 5V","pwr"],9:["servo GND","gnd"],32:["servo signal","io"],
     12:["LCD BL","io"],13:["LCD RST","io"],19:["LCD DIN","spi"],22:["LCD DC","io"],23:["LCD CLK","spi"],24:["LCD CS","spi"]};
   var COL={pwr:"var(--pin-pwr)",gnd:"var(--pin-gnd)",spi:"var(--pin-spi)",io:"var(--pin-io)"};
   var W=400,rowH=22,top=28,xl=176,xr=224,h=top+20*rowH+8,out=[];

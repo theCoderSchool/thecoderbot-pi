@@ -7,7 +7,7 @@
 | Waveshare 2" LCD (ST7789, 240x320) | Face/status/greeting display (SPI) |
 | NUROUM A05U USB speakerphone | Mic + speaker (USB) |
 | SG90 servo | Head pan |
-| Dupont wires, 2nd 5V adapter | Wiring / servo power |
+| Dupont wires (3) | Servo wiring (the LCD has its own 8 wires) |
 
 ## Waveshare 2" LCD -> Pi (SPI0)
 VCC 3.3V (pin 1) · GND (pin 6) · DIN GPIO10 (pin 19) · CLK GPIO11 (pin 23) · CS GPIO8 (pin 24) · DC GPIO25 (pin 22) · RST GPIO27 (pin 13) · BL GPIO18 (pin 12)
@@ -28,7 +28,7 @@ cd ~/thecoderbot-pi && .venv/bin/pip install rpi-hardware-pwm
 
 `scripts/install_pi.sh` adds the `dtoverlay` line for you; reboot once afterwards. On a Pi 5 the PWM lives on `pwmchip2` (Pi 4: `pwmchip0`); the code picks the right one. `ls /sys/class/pwm` should list a `pwmchip` after the reboot.
 
-Power the servo from its own 5V supply with its ground tied to a Pi ground pin. Check the Pi isn't undervolted while the head moves with `scripts/servo_test.py` (it prints `vcgencmd get_throttled` before and after).
+The servo is powered from the Pi's own 5V (pin 4) and ground (pin 9), so it needs no second supply. Use the Pi's official power adapter. Check the Pi isn't undervolted while the head moves with `scripts/servo_test.py` (it prints `vcgencmd get_throttled` before and after).
 
 ### Servo range
 An SG90 is a positional servo with about 180 degrees of travel (not a continuous-rotation one), so the head can turn roughly 90 degrees each way from centre. The bot limits itself to `TRACK_MIN_ANGLE=20` .. `TRACK_MAX_ANGLE=160` (90 = straight ahead) so the horn never hits its stop. Before widening them, run `.venv/bin/python scripts/servo_test.py range`: it holds centre, then sweeps right and left in 5-degree steps so you can see where the horn stops or the mount blocks it. When the head reaches a limit while someone is still further out, the screen shows an amber banner, "I can't turn any further!".
@@ -81,7 +81,7 @@ Healthy numbers: `vision` 20+ updates/s with the face found about 100% of the ti
 
 ### Troubleshooting
 - **Nothing moves / "hardware PWM not available"**: confirm the `dtoverlay` line is in `/boot/firmware/config.txt`, reboot, and check `ls /sys/class/pwm`.
-- **Jerky head**: software pulses are in use (see above), or the servo shares the Pi's 5V and the supply sags.
+- **Jerky head**: software pulses are in use (see above), or the Pi's power supply sags when the servo moves (use the official adapter and a good USB-C cable).
 - **Turns the wrong way**: `TRACK_INVERT=1`.
 - **Gets lost when you move fast or stand far back**: keep `TRACK_THREADED=1`, `TRACK_MODE=predictive`, `SERVO_SPEED=200`; stay within about 2 m; try `PREVIEW_FPS=5`.
 - **Buzzes or overshoots**: lower `TRACK_GAIN`, or go back to `TRACK_MODE=step`.
