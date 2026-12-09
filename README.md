@@ -33,3 +33,7 @@ pytest
 
 ## Status
 Server + pairing + client are tested locally against fakes. Hardware paths (servo on hardware PWM, camera, face tracking, LCD) are tested on a Pi. Not yet tested: real Pike13 responses, real Gemini calls, and tracking while the bot is talking.
+
+## License
+
+MIT, see [LICENSE](LICENSE).
