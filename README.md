@@ -2,15 +2,12 @@
 
 A front-desk demo bot for franchisees. A student shows a Pike13 QR code, the bot greets them by name with their next class, turns its head to follow them, and answers spoken questions via a cloud LLM.
 
-```
-camera -> QR -> TCS server -> Pike13 (first name, next class) -> face tracking -> servo pan
-mic -> Vosk STT (offline) -> Gemini (franchise's own key) -> espeak-ng TTS -> speaker
-```
+- Franchisee build guide (step by step): [docs/BUILD_GUIDE.html](docs/BUILD_GUIDE.html)
+- What the bot is told before it talks (editable, no restart): [bot_prompt.txt](bot_prompt.txt)
 
+More technical stuff (or just feed it to AI)
 - Hardware & wiring: [docs/HARDWARE.md](docs/HARDWARE.md)
 - Server, pairing & privacy: [docs/SERVER.md](docs/SERVER.md)
-- What the bot is told before it talks (editable, no restart): [bot_prompt.txt](bot_prompt.txt)
-- Franchisee build guide (step by step): [docs/BUILD_GUIDE.html](docs/BUILD_GUIDE.html)
 - Servo and face-tracking settings, tuning tools, troubleshooting: [docs/HARDWARE.md](docs/HARDWARE.md#face-tracking)
 
 ## Install on the Pi
