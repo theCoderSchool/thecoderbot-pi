@@ -169,6 +169,7 @@ footer{margin-top:56px;padding-block:24px 48px;border-top:1px solid var(--line);
     <div class="eyebrow">Step 1</div>
     <h2>Check your inventory</h2>
     <p>Unpack the kit and tick each item off. Your ticks are saved in this browser only.</p>
+    <p>Total cost of the parts in the kit: about $230.</p>
   </div>
   <div class="stack">
     <div class="progress"><span id="inv-count">0 / 0</span><div class="bar"><i id="inv-bar"></i></div></div>
@@ -398,6 +399,27 @@ rpicam-still -o ~/test.jpg</pre><button type="button">Copy</button></div>
       <div class="note"><strong>Prefer a 3D-printed body?</strong> The print files are in the <code>cad</code> folder of the bot's GitHub project: <a href="https://github.com/theCoderSchool/thecoderbot-pi/tree/main/cad" target="_blank" rel="noopener">github.com/theCoderSchool/thecoderbot-pi/tree/main/cad</a>. The ready-to-print files are in <code>cad/stl</code>: <code>body_left.stl</code>, <code>body_right.stl</code>, <code>head_cap.stl</code> and <code>head_face.stl</code>. The <code>.scad</code> files are the editable design, and <code>assembly.png</code> shows how the parts fit. Printing is slower and takes more trial and error, so we suggest foamboard first.</div>
     </div>
 
+    <div class="panel stack" id="t-screws">
+      <h3>Screws</h3>
+      <p>The kit does not include a full set of screws. This is what worked for us, so you can see what to expect. Read the part for the body you are building.</p>
+
+      <h3>Foamboard body</h3>
+      <ul>
+        <li><b>The servo horn.</b> Use the 2 screws that come with your servo to fasten the horn to the edge of the foamboard. Put tape over it as well, or it will not hold.</li>
+      </ul>
+
+      <h3>3D-printed body</h3>
+      <p>We used the Vilros Raspberry Pi 4 starter kit, which came with a case. We did not use the case, but we did use its screws. With those and the screws that came with the other parts (and sometimes a bit of tape), we were able to put the 3D-printed version together. If you don't have them, you can buy M2 screws instead.</p>
+      <ul>
+        <li><b>The screen.</b> It comes with 4 bolts and nuts, but they are too short once the 3D-printed head is attached. Swap in the 4 longer bolts from the Vilros case instead. Use the bolts, not the case.</li>
+        <li><b>The camera.</b> The camera has 4 mounting holes, but 2 bolts (or even 1) is enough to hold it to the 3D-printed head. Use the screen's original (shorter) bolts, the ones you swapped out. The rest are not used.</li>
+        <li><b>The servo horn.</b> A servo pack comes with 2 screws and a smaller bolt for each servo. Use the 2 screws that come with your servo to fasten the horn into the printed head.</li>
+        <li><b>The servo body.</b> It needs 2 more screws to fasten it into the printed base. Borrow those from a second servo in the pack.</li>
+        <li><b>The printed head.</b> It may need a little tape to hold together.</li>
+      </ul>
+
+      <div class="note"><strong>You will need a small screwdriver</strong>, such as an eyeglass or micro screwdriver. The Pi kit includes one, but it is a bit hard to use.</div>
+    </div>
 
     <div class="panel stack" id="t-audio">
       <h3>Speaker and microphone</h3>
@@ -594,21 +616,22 @@ git checkout -b my-changes
 <script>
 (function(){
   var KIT=[
-    ["Raspberry Pi 4 (4GB)","1","The computer. Everything runs on it."],
-    ["microSD card","1","Holds the operating system and the bot software."],
-    ["5V power supply for the Pi","1","USB-C. Powers the Pi and the servo."],
-    ["Arducam 5MP camera (OV5647)","1","Reads QR codes and finds faces. Connects with a flat ribbon."],
-    ["Waveshare 2\" LCD (ST7789, 240x320)","1","Shows the pairing code, camera view and greetings."],
-    ["NUROUM A05U USB speakerphone (or equivalent)","1","Microphone and speaker in one. Any similar USB speakerphone works."],
-    ["SG90 servo","1","Turns the head. Comes with horns and a screw. Its three wires end in a single plug, so it needs the jumper wires below to split them onto the Pi's separate pins."],
-    ["Dupont jumper wires","3","Male-to-female. Plug the male ends into the servo's single plug and the female ends onto the Pi's pins. The screen has its own 8 wires, so it needs none."]
+    ["Raspberry Pi 4 (4GB) and 5V USB-C power supply","1","The computer, and the power for it and the servo. The Vilros Raspberry Pi 4 starter kit has both, for about $140."],
+    ["microSD card","1","Holds the operating system and the bot software. About $12."],
+    ["Arducam 5MP camera (OV5647)","1","Reads QR codes and finds faces. Connects with a flat ribbon. About $7."],
+    ["Waveshare 2\" LCD (ST7789, 240x320)","1","Shows the pairing code, camera view and greetings. About $18."],
+    ["NUROUM A05U USB speakerphone (or equivalent)","1","Microphone and speaker in one. Any similar USB speakerphone works. About $35."],
+    ["SG90 servo","1","Turns the head (about $8 for a pack of 4, but you only need 1). Comes with horns and a small bag of screws. Its three wires end in a single plug, so it needs the jumper wires below to split them onto the Pi's separate pins."],
+    ["Dupont jumper wires","3","About $6 for a big pack, but you only need 3. Male-to-female. Plug the male ends into the servo's single plug and the female ends onto the Pi's pins. The screen has its own 8 wires, so it needs none."]
   ];
   var YOU=[
-    ["Computer with an SD card reader","","To write the operating system to the card."],
+    ["Computer with a microSD card reader","","To write the operating system to the card. Many computers have no card slot. If yours does not, a USB microSD card reader costs about $10."],
     ["Wi-Fi name and password","","Or an Ethernet cable to the router."],
     ["Pike13 manager login for your location","","Used once, when pairing the bot."],
     ["Google API key from Google AI Studio","","Free tier works but can't search the internet. Paid (pre-pay $5) is recommended."],
     ["Foamboard or cardboard, tape and a craft knife","","For the head and body. We recommend foamboard."],
+    ["Small screwdriver","","An eyeglass or micro screwdriver."],
+    ["M2 screws (if you need them)","","See Screws in Step 6."],
     ["Pi Robot Parts (optional)","","A 3D-printed casing for the Pi, camera and screen that looks like a little bot. Without it, use no case. The case from the Pi kit is not used."]
   ];
   var TESTS=[
